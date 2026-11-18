@@ -1,12 +1,12 @@
-open Singly_linked_list.Sll
+open List 
 
-type 'a set = {elems: 'a sll}
+type 'a set = {elems: 'a list}
 
-let new_set elem = {elems=(new_sll elem)}
+let new_set elem = {elems=(new_list elem)}
 
 let rec to_list set =
-  let rec unpack sll ret =
-    match !(sll.head) with
+  let rec unpack list ret =
+    match !(list.head) with
     | None -> ret 
     | Some cur -> 
       unpack {head=cur.next} (ret @ [cur.v]);
@@ -44,7 +44,7 @@ let rec is_ordered = fun set ->
 
 (*Order is preserved. If s1 and s2 are ordered sets, union s1 s2 will be an ordered set.*)
 let union s1 s2 =
-  let rec iter = fun (l: 'a sll) (acc: 'a sll) ->
+  let rec iter = fun (l: 'a list) (acc: 'a list) ->
     let next = l.head |> unpeel |> getnext in
     match !next with
     | None ->
@@ -69,7 +69,7 @@ let union s1 s2 =
 
 (*Order is preserved. If s1 and s2 are ordered sets, intersection s1 s2 will be an ordered set.*)
 let intersection (s1: 'a set) (s2: 'a set) =
-  let rec iter = fun ?(store: 'a sll = {head=ref None}) (l: 'a sll) (acc: 'a sll)  ->
+  let rec iter = fun ?(store: 'a list = {head=ref None}) (l: 'a list) (acc: 'a list)  ->
     match !(l.head) with
     | None -> {elems=reverse acc} 
     | Some node ->
@@ -81,7 +81,7 @@ let intersection (s1: 'a set) (s2: 'a set) =
 
 (*Find the elements which are only in set 1.*)
 let difference (s1: 'a set) (s2: 'a set) =
-  let rec iter = fun (e1: 'a sll) (acc: 'a sll) ->
+  let rec iter = fun (e1: 'a list) (acc: 'a list) ->
     match !(e1.head) with
     | None -> {elems=reverse acc}
     | Some node ->
@@ -99,7 +99,7 @@ let sym_diff (s1: 'a set) (s2: 'a set) =
 
 (*Check if s1 is a subset of s2.*)
 let is_subset s1 s2 =
-  let rec iter = fun (e1: 'a sll) ->
+  let rec iter = fun (e1: 'a list) ->
     match !(e1.head) with
     | None -> true 
     | Some node ->
@@ -114,7 +114,7 @@ let is_superset s1 s2 =
   is_subset s2 s1
 
 let is_disjoint s1 s2 =
-  let rec iter = fun (e1: 'a sll) ->
+  let rec iter = fun (e1: 'a list) ->
     match !(e1.head) with
     | None -> true 
     | Some node ->

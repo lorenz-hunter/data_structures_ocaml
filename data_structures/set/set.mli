@@ -1,10 +1,10 @@
-open Singly_linked_list.Sll
+open List
 
-type 'a set = {elems: 'a sll}
+type 'a set = {elems: 'a list}
 
 val new_set : 'a -> 'a set
 
-val to_list : 'a set -> 'a list (*utility*)
+val to_list : 'a set -> 'a stdlist (*utility*)
 
 val member : 'a -> 'a set -> bool 
 

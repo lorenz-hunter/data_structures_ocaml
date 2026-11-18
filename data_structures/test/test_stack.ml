@@ -1,5 +1,5 @@
 open Stack
-open Singly_linked_list.Sll
+open List
 
 let test_peek_1 () =
   Alcotest.(check bool) "peek" true begin
@@ -20,7 +20,7 @@ let test_peek_2 () =
 let test_push_1 () =
   Alcotest.(check string) "push" "correct" begin
     try
-      let stack = {layers=new_sll 0} in
+      let stack = {layers=new_list 0} in
       let pushed = stack |> push 1 |> push 2 |> push 3 in
         if peek pushed = 3 then "correct" else "incorrect"
     with exn -> Printexc.to_string exn;
