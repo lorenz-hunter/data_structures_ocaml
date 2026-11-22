@@ -1,0 +1,4 @@
+(library
+ (name stack)
+ (modules :standard)
+ (libraries list))

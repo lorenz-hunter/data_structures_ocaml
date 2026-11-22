@@ -5,11 +5,12 @@ type 'a set = {elems: 'a list}
 let new_set elem = {elems=(new_list elem)}
 
 let rec to_list set =
-  let rec unpack list ret =
-    match !(list.head) with
-    | None -> ret 
-    | Some cur -> 
-      unpack {head=cur.next} (ret @ [cur.v]);
+  let rec unpack list_head ret =
+    match list_head with
+    | Null -> ret
+    | Head (cur_next, cur_v)
+    | Node (cur_next, cur_v) ->
+      unpack cur_next (ret @ [cur_v]);
   in unpack set.elems []
 
 let member (elem: 'a) (set: 'a set) =
@@ -23,73 +24,77 @@ let cardinality set =
 
 (*This only works for integer sets.*)
 let rec is_ordered = fun set ->
-  let rec is_ordered_unwrapped = fun ~(cur: 'a node option ref) ~(prev: 'a node option ref) ->
-    match !cur with
-    | None -> true
-    | Some unpeeled_node -> 
+  let rec is_ordered_unwrapped = fun ~(cur: 'a list) ~(prev: 'a list) ->
+    match cur with
+    | Null -> true
+    | Head (next, this_node_v)
+    | Node (next, this_node_v) ->
       try
-        if (unpeel prev).v <= unpeeled_node.v then
-          is_ordered_unwrapped ~cur:(unpeeled_node.next) ~prev:((unpeel prev).next)
+        if prev |> getv <= this_node_v then
+          is_ordered_unwrapped ~cur:next ~prev:cur
         else false
       with exn -> failwith "is_ordered: invalid argument";
   in
     if size set.elems > 2 then
-      is_ordered_unwrapped ~cur:(set.elems.head|>unpeel|>getnext) ~prev:set.elems.head
+      is_ordered_unwrapped ~cur:(set.elems |> getnext) ~prev:set.elems
     else if size set.elems == 2 then
-      let cur = set.elems.head |> unpeel |> getnext |> unpeel
-      and prev = set.elems.head |> unpeel in
-        if prev.v <= cur.v then true
+      let cur = set.elems |> getnext
+      and prev = set.elems in
+        if getv prev <= getv cur then true
         else false
     else true
 
 (*Order is preserved. If s1 and s2 are ordered sets, union s1 s2 will be an ordered set.*)
 let union s1 s2 =
   let rec iter = fun (l: 'a list) (acc: 'a list) ->
-    let next = l.head |> unpeel |> getnext in
-    match !next with
-    | None ->
-      let node = l.head |> unpeel in
-        if exists node.v acc then begin
+    let next = l |> getnext in
+    match next with
+    | Null ->
+      let node = l in
+        if exists (getv node) acc then begin
           let ret = acc |> reverse in 
             {elems=ret} end
         else begin
-          let ret = insert acc (getv l.head) 0 |> reverse in (
+          let ret = insert acc (getv l) 0 |> reverse in (
             {elems=ret} ) end
-    | Some _ ->
-      let node = l.head |> unpeel in
-        if exists node.v acc then begin
-          iter {head=node.next} acc end
+    | Head (next, _)
+    | Node (next, _) ->
+      let node = l in
+        if exists (getv node) acc then begin
+          iter next acc end
         else begin
-          iter {head=node.next} (insert acc node.v 0) end
+          iter next (insert acc (getv node) 0) end
   in 
     if size s1.elems = 0 && size s2.elems = 0 then (*edge case*)
-      {elems={head=ref None}}
+      {elems=Null}
     else
-      iter (extend s1.elems s2.elems) {head=(ref None)}
+      iter (extend s1.elems s2.elems) Null
 
 (*Order is preserved. If s1 and s2 are ordered sets, intersection s1 s2 will be an ordered set.*)
 let intersection (s1: 'a set) (s2: 'a set) =
-  let rec iter = fun ?(store: 'a list = {head=ref None}) (l: 'a list) (acc: 'a list)  ->
-    match !(l.head) with
-    | None -> {elems=reverse acc} 
-    | Some node ->
-      if exists node.v store then
-        iter ~store {head=node.next} (insert acc node.v 0)
+  let rec iter = fun ?(store: 'a list = Null) (l: 'a list) (acc: 'a list)  ->
+    match l with
+    | Null -> {elems=reverse acc}
+    | Head (next, this_node_v)
+    | Node (next, this_node_v) ->
+      if exists this_node_v store then
+        iter ~store next (insert acc this_node_v 0)
       else
-        iter ~store:(insert store node.v 0) {head=node.next} acc  
-  in iter (extend s1.elems s2.elems) {head=(ref None)} 
+        iter ~store:(insert store this_node_v 0) next acc  
+  in iter (extend s1.elems s2.elems) Null 
 
 (*Find the elements which are only in set 1.*)
 let difference (s1: 'a set) (s2: 'a set) =
   let rec iter = fun (e1: 'a list) (acc: 'a list) ->
-    match !(e1.head) with
-    | None -> {elems=reverse acc}
-    | Some node ->
-      if member node.v s2 then
-        iter {head=node.next} acc
+    match e1 with
+    | Null -> {elems=reverse acc}
+    | Head (next, this_node_v)
+    | Node (next, this_node_v) ->
+      if member this_node_v s2 then
+        iter next acc
       else
-        iter {head=node.next} (insert acc node.v 0)
-  in iter s1.elems {head=ref None}
+        iter next (insert acc this_node_v 0)
+  in iter s1.elems Null 
 
 (*Order is preserved.*)
 let sym_diff (s1: 'a set) (s2: 'a set) =
@@ -100,11 +105,12 @@ let sym_diff (s1: 'a set) (s2: 'a set) =
 (*Check if s1 is a subset of s2.*)
 let is_subset s1 s2 =
   let rec iter = fun (e1: 'a list) ->
-    match !(e1.head) with
-    | None -> true 
-    | Some node ->
-      if member node.v s2 then
-        iter {head=node.next}
+    match e1 with
+    | Null -> true
+    | Head (next, this_node_v)
+    | Node (next, this_node_v) ->
+      if member this_node_v s2 then
+        iter next 
       else
         false
   in iter s1.elems
@@ -115,11 +121,12 @@ let is_superset s1 s2 =
 
 let is_disjoint s1 s2 =
   let rec iter = fun (e1: 'a list) ->
-    match !(e1.head) with
-    | None -> true 
-    | Some node ->
-      if not_member node.v s2 then
-        iter {head=node.next}
+    match e1 with
+    | Null -> true 
+    | Head (next, this_node_v)
+    | Node (next, this_node_v) ->
+      if not_member this_node_v s2 then
+        iter next 
       else
         false
   in iter s1.elems

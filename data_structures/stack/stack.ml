@@ -1,0 +1,19 @@
+open List
+
+type 'a stack = {layers: 'a list}
+
+let new_stack v = {layers=(new_list v)}
+
+let maxind stk = (size stk.layers) - 1
+
+let push v stk = {layers=append v stk.layers}
+
+let pop stk = {layers=remove stk.layers (maxind stk)}
+
+let peek stk =
+  let m = maxind stk in
+    if m >= 0 then
+      search stk.layers m 
+    else failwith "peek: empty stack"
+
+let is_empty stk = (size stk.layers = 0)
