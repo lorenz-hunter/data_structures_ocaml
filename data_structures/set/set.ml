@@ -1,16 +1,17 @@
 open List 
 
-type 'a set = {elems: 'a list}
+type 'a set = {elems: 'a list ref}
 
-let new_set elem = {elems=(new_list elem)}
+let new_set elem = {elems=(new_stub elem)}
 
 let rec to_list set =
-  let rec unpack list_head ret =
-    match list_head with
+  let rec unpack (list_head: 'a list ref) ret =
+    match list_head |> (!) with
     | Null -> ret
     | Head (cur_next, cur_v)
     | Node (cur_next, cur_v) ->
       unpack cur_next (ret @ [cur_v]);
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "to_list: argument is 2d"
   in unpack set.elems []
 
 let member (elem: 'a) (set: 'a set) =
@@ -24,16 +25,17 @@ let cardinality set =
 
 (*This only works for integer sets.*)
 let rec is_ordered = fun set ->
-  let rec is_ordered_unwrapped = fun ~(cur: 'a list) ~(prev: 'a list) ->
-    match cur with
+  let rec is_ordered_unwrapped = fun ~(cur: 'a list ref) ~(prev: 'a list ref) ->
+    match cur |> (!) with
     | Null -> true
     | Head (next, this_node_v)
-    | Node (next, this_node_v) ->
+    | Node (next, this_node_v) -> begin
       try
         if prev |> getv <= this_node_v then
           is_ordered_unwrapped ~cur:next ~prev:cur
         else false
-      with exn -> failwith "is_ordered: invalid argument";
+      with _ -> failwith "is_ordered: invalid argument" end;
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "is_ordered: argument is 2d"
   in
     if size set.elems > 2 then
       is_ordered_unwrapped ~cur:(set.elems |> getnext) ~prev:set.elems
@@ -46,9 +48,9 @@ let rec is_ordered = fun set ->
 
 (*Order is preserved. If s1 and s2 are ordered sets, union s1 s2 will be an ordered set.*)
 let union s1 s2 =
-  let rec iter = fun (l: 'a list) (acc: 'a list) ->
+  let rec iter = fun (l: 'a list ref) (acc: 'a list ref) ->
     let next = l |> getnext in
-    match next with
+    match next |> (!) with
     | Null ->
       let node = l in
         if exists (getv node) acc then begin
@@ -64,16 +66,17 @@ let union s1 s2 =
           iter next acc end
         else begin
           iter next (insert acc (getv node) 0) end
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "union: argument is 2d"
   in 
     if size s1.elems = 0 && size s2.elems = 0 then (*edge case*)
-      {elems=Null}
+      {elems=null_node ()}
     else
-      iter (extend s1.elems s2.elems) Null
+      iter (extend s1.elems s2.elems) (null_node ())
 
 (*Order is preserved. If s1 and s2 are ordered sets, intersection s1 s2 will be an ordered set.*)
 let intersection (s1: 'a set) (s2: 'a set) =
-  let rec iter = fun ?(store: 'a list = Null) (l: 'a list) (acc: 'a list)  ->
-    match l with
+  let rec iter = fun ?(store: 'a list ref = null_node ()) (l: 'a list ref) (acc: 'a list ref)  ->
+    match l |> (!) with
     | Null -> {elems=reverse acc}
     | Head (next, this_node_v)
     | Node (next, this_node_v) ->
@@ -81,12 +84,13 @@ let intersection (s1: 'a set) (s2: 'a set) =
         iter ~store next (insert acc this_node_v 0)
       else
         iter ~store:(insert store this_node_v 0) next acc  
-  in iter (extend s1.elems s2.elems) Null 
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "intersection: argument is 2d"
+  in iter (extend s1.elems s2.elems) (null_node ())
 
 (*Find the elements which are only in set 1.*)
 let difference (s1: 'a set) (s2: 'a set) =
-  let rec iter = fun (e1: 'a list) (acc: 'a list) ->
-    match e1 with
+  let rec iter = fun (e1: 'a list ref) (acc: 'a list ref) ->
+    match e1 |> (!) with
     | Null -> {elems=reverse acc}
     | Head (next, this_node_v)
     | Node (next, this_node_v) ->
@@ -94,7 +98,8 @@ let difference (s1: 'a set) (s2: 'a set) =
         iter next acc
       else
         iter next (insert acc this_node_v 0)
-  in iter s1.elems Null 
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "difference: argument is 2d"
+  in iter s1.elems (null_node ())
 
 (*Order is preserved.*)
 let sym_diff (s1: 'a set) (s2: 'a set) =
@@ -104,8 +109,8 @@ let sym_diff (s1: 'a set) (s2: 'a set) =
 
 (*Check if s1 is a subset of s2.*)
 let is_subset s1 s2 =
-  let rec iter = fun (e1: 'a list) ->
-    match e1 with
+  let rec iter = fun (e1: 'a list ref) ->
+    match e1 |> (!) with
     | Null -> true
     | Head (next, this_node_v)
     | Node (next, this_node_v) ->
@@ -113,6 +118,7 @@ let is_subset s1 s2 =
         iter next 
       else
         false
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "is_subset: argument is 2d"
   in iter s1.elems
 
 (*Check if s1 is a superset of s2.*)
@@ -120,8 +126,8 @@ let is_superset s1 s2 =
   is_subset s2 s1
 
 let is_disjoint s1 s2 =
-  let rec iter = fun (e1: 'a list) ->
-    match e1 with
+  let rec iter = fun (e1: 'a list ref) ->
+    match e1 |> (!) with
     | Null -> true 
     | Head (next, this_node_v)
     | Node (next, this_node_v) ->
@@ -129,6 +135,7 @@ let is_disjoint s1 s2 =
         iter next 
       else
         false
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "is_disjoint: argument is 2d"
   in iter s1.elems
 
 (*An ordered integer set must be the argument.*)
@@ -136,7 +143,8 @@ let rbs v (s: int set) =
   let rec iter = fun (the_set: int set) (v: int) ->
     try
       let partitioned = partition the_set.elems ( (size the_set.elems) / 2 ) in
-      let middle = search (search partitioned 1) 0 and lhs = search partitioned 0 and rhs = search partitioned 1 in
+      (*we need a `search_2`.*)
+      let middle = search (search_2 partitioned 1) 0 and lhs = search_2 partitioned 0 and rhs = search_2 partitioned 1 in
         match (v < middle), (v > middle), (v = middle) with
         | true, false, false -> iter {elems=lhs} v
         | false, true, false -> iter {elems=rhs} v

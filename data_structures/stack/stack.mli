@@ -1,6 +1,6 @@
 open List
 
-type 'a stack = {layers: 'a list}
+type 'a stack = {layers: 'a list ref}
 
 val new_stack : 'a -> 'a stack 
 

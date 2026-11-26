@@ -1,6 +1,6 @@
 open List
 
-type 'a set = {elems: 'a list}
+type 'a set = {elems: 'a list ref}
 
 val new_set : 'a -> 'a set
 

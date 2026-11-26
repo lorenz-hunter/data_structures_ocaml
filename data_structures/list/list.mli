@@ -6,15 +6,21 @@ type 'a stdlist = 'a list
 type 'a list =
   | Null
   | Head of 'a list ref * 'a
-  | Node of 'a list ref * 'a 
+  | Node of 'a list ref * 'a
+  | Head_2 of 'a list ref * 'a list ref
+  | Node_2 of 'a list ref * 'a list ref
 
 val getnext : 'a list ref -> 'a list ref 
 
 val getv : 'a list ref -> 'a
 
-val new_list : 'a -> 'a list ref 
+val null_node : unit -> 'a list ref
 
-val new_node : 'a list ref -> 'a -> 'a list ref 
+val new_stub : 'a -> 'a list ref
+
+val new_list : 'a list ref -> 'a -> 'a list ref
+
+val new_node : 'a list ref -> 'a -> 'a list ref
 
 val append : 'a -> 'a list ref -> 'a list ref
 
@@ -32,4 +38,6 @@ val extend : 'a list ref -> 'a list ref -> 'a list ref
 
 val reverse : 'a list ref -> 'a list ref 
 
-val partition : 'a list ref -> int -> ('a list ref) list ref
+val partition : 'a list ref -> int -> 'a list ref 
+
+val search_2 : 'a list ref -> int -> 'a list ref 

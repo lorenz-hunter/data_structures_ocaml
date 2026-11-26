@@ -1,8 +1,8 @@
 open List
 
-type 'a stack = {layers: 'a list}
+type 'a stack = {layers: 'a list ref}
 
-let new_stack v = {layers=(new_list v)}
+let new_stack v = {layers=new_stub v}
 
 let maxind stk = (size stk.layers) - 1
 
