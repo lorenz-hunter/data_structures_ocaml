@@ -12,7 +12,7 @@ let test_peek_1 () =
 let test_peek_2 () =
   Alcotest.(check bool) "peek" false begin
     try
-      let stack = {layers=Null} in (*empty stack*)
+      let stack = {layers=null_node ()} in (*empty stack*)
         peek stack = 0 
     with _ -> true;
   end
@@ -20,7 +20,7 @@ let test_peek_2 () =
 let test_push_1 () =
   Alcotest.(check string) "push" "correct" begin
     try
-      let stack = {layers=new_list 0} in
+      let stack = {layers=new_stub 0} in
       let pushed = stack |> push 1 |> push 2 |> push 3 in
         if peek pushed = 3 then "correct" else "incorrect"
     with exn -> Printexc.to_string exn;
@@ -29,7 +29,7 @@ let test_push_1 () =
 let test_push_2 () =
   Alcotest.(check string) "push" "correct" begin
     try
-      let stack = {layers=Null} in
+      let stack = {layers=null_node ()} in
       let pushed = stack |> push 1 |> push 2 |> push 3 in
         if peek pushed = 3 then "correct" else "incorrect"
     with exn -> Printexc.to_string exn;
@@ -38,7 +38,7 @@ let test_push_2 () =
 let test_pop_1 () =
   Alcotest.(check string) "pop" "correct" begin
     try
-      let stack = {layers=Null} in
+      let stack = {layers=null_node ()} in
       let popped = stack |> push 1 |> push 2 |> push 3 |> pop in
         if peek popped = 2 then "correct" else "incorrect"
     with exn -> Printexc.to_string exn;
@@ -47,7 +47,7 @@ let test_pop_1 () =
 let test_pop_2 () =
   Alcotest.(check string) "pop" "correct" begin
     try
-      let stack = {layers=Null} in
+      let stack = {layers=null_node ()} in
       if peek stack = 0 then "failure" else "failure"
     with _ -> "correct" 
   end
@@ -55,7 +55,7 @@ let test_pop_2 () =
 let test_is_empty_1 () =
   Alcotest.(check string) "is_empty" "correct" begin
     try
-      let stack = {layers=Null} in
+      let stack = {layers=null_node ()} in
       if is_empty stack = true then "correct" else "incorrect"
     with _ -> "failure" 
   end
@@ -63,7 +63,7 @@ let test_is_empty_1 () =
 let test_is_empty_2 () =
   Alcotest.(check string) "is_empty" "correct" begin
     try
-      let stack = {layers=Null} |> push 0 |> push 1 |> push 2 in
+      let stack = {layers=null_node ()} |> push 0 |> push 1 |> push 2 in
       if is_empty stack = false then "correct" else "incorrect"
     with _ -> "failure" 
   end
