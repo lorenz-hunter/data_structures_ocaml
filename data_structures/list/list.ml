@@ -2,177 +2,180 @@ type 'a stdlist = 'a list
 
 type 'a list =
   | Null
-  | Head of 'a list * 'a
-  | Node of 'a list * 'a 
+  | Head of 'a list ref * 'a 
+  | Node of 'a list ref * 'a
 
-let getnext node =
-  match node with
+let getnext (node: 'a list ref) =
+  match !node with
   | Null -> failwith "getnext: invalid argument"
-  | Head (l, _) -> l 
-  | Node (l, _) -> l 
+  | Node (l, _)
+  | Head (l, _) -> l (*returns a ref.*)
 
-let getv node =
-  match node with
+let getv (node: 'a list ref) =
+  match !node with
   | Null -> failwith "getv: invalid argument"
+  | Node (_, v) 
   | Head (_, v) -> v
-  | Node (_, v) -> v 
 
-let new_list v = Head (Null, v) 
+let new_list v = Head (ref Null, v) |> ref
 
-let append (v: 'a) (head: 'a list) = 
-  let rec append_unwrapped = fun ~(v: 'a) ~(next: 'a list) ~(c: 'a list ref) ->
-    match next with
-    | Head (nextnext, _)
-    | Node (nextnext, _) -> append_unwrapped ~v:v ~next:nextnext ~c:(ref next)
-    | Null ->
-      c := Node (Null, v);
-      head
-  in append_unwrapped ~v:v ~next:(getnext head) ~c:(ref head)
+let new_node (next: 'a list ref) (v: 'a) = Node (next, v) |> ref
 
-let size (head: 'a list) =
-  let rec size_unwrapped = fun ~(n: 'a list) ~(acc: int) ->
-    match n with
+let append (v: 'a) (head: 'a list ref) =
+  if head = ref Null then
+    new_list v (*return*)
+  else
+    let head_next = head |> getnext and head_v = head |> getv in
+    let rec append_unwrapped = fun ~(v: 'a) ~(cur: 'a list ref) ->
+      match cur |> (!) with
+      | Head (next, _)
+      | Node (next, _) -> append_unwrapped ~v ~cur:next
+      | Null ->
+        cur := Node (ref Null, v);
+        Head (head_next, head_v) |> ref (*return*)
+    in append_unwrapped ~v ~cur:head_next
+
+let size (head: 'a list ref) =
+  let rec size_unwrapped = fun ~(cur: 'a list ref) ~(acc: int) ->
+    match cur |> (!) with
     | Head (next, _)
-    | Node (next, _) -> size_unwrapped ~n:next ~acc:(acc+1) 
+    | Node (next, _) -> size_unwrapped ~cur:next ~acc:(acc+1) 
     | Null -> acc
-  in size_unwrapped ~n:head ~acc:0
+  in
+    if head = ref Null then 0
+    else size_unwrapped ~cur:(head |> getnext) ~acc:1
 
-let search (head: 'a list) (index: int) = 
+let search (head: 'a list ref) (index: int) = 
   if index < 0 then failwith "search: invalid index";
-  let rec search_unwrapped = fun ~(n: 'a list) ~(index: int) ->
-    match n with
+  let rec search_unwrapped = fun ~(cur: 'a list ref) ~(index: int) ->
+    match cur |> (!) with
     | Head (next, v)
     | Node (next, v) ->
       if index = 0 then v
-      else search_unwrapped ~n:next ~index:(index-1)
+      else search_unwrapped ~cur:next ~index:(index-1)
     | Null -> failwith "search: out of bounds"
-  in search_unwrapped ~n:head ~index
+  in 
+    if index = 0 then head |> getv
+    else search_unwrapped ~cur:(head |> getnext) ~index
 
 (*Check if a value `v` exists in the list `ll`. Returns bool.*)
-let exists (v: 'a) (head: 'a list) =
-  let rec exists_unwrapped = fun (n: 'a list) (vlu: 'a) ->
-    match n with
-    | Head (next, v)
-    | Node (next, v) ->
-      if v = vlu then true
+let exists (v: 'a) (head: 'a list ref) =
+  let rec exists_unwrapped = fun (cur: 'a list ref) ->
+    match cur |> (!) with
+    | Head (next, cur_v)
+    | Node (next, cur_v) ->
+      if v = cur_v then true
       else
-        exists_unwrapped next v 
+        exists_unwrapped next
     | Null -> false 
-  in exists_unwrapped head v
+  in
+    if v = (head |> getv) then true
+    else exists_unwrapped (head |> getnext)
 
-let insert (head: 'a list) (v: 'a) (index: int) = 
+let insert (head: 'a list ref) (v: 'a) (index: int) = 
   if index < 0 then failwith "insert: invalid index";
-  match head with
-  | Head (node, _)
-  | Node (node, _) -> (*base case*)
-    if index = 0 then begin
-      let cycle_preventer = Node (head |> getnext, head |> getv) in
-        Head (cycle_preventer, v)
-    end else
-      let rec insert_unwrapped = fun ~(n: 'a list) ~(v: 'a) ~(index: int) ->
-        match n with
-        | Head (next, _)
-        | Node (next, _) ->
-          let m_next = ref next in (*mutable next*)
-            if index = 1 then
-              m_next := Node (n, v);
-              if n = Head (next, v) then Head (next, v) (*return*)
-            else
-              insert_unwrapped ~n:next ~index:(index-1) ~v
-        | Null -> failwith "insert: out of bounds";
-      in insert_unwrapped ~n:head ~v ~index
-  | Null -> new_list v
+  if head = ref Null then new_list v (*return a list*)
+  else if index = 0 then begin (*case: index=0*)
+    let cycle_preventer = new_node (head |> getnext) (head |> getv) in (*new node with head value*)
+      Head (cycle_preventer, v) |> ref end (*return a list*)
+  else
+    let rec insert_unwrapped = fun ~(cur: 'a list ref) ~(v: 'a) ~(index: int) ->
+      match cur |> (!) with
+      | Head (next, _)
+      | Node (next, _) ->
+        if index = 1 then begin
+          next := Node (next |> getnext, v);
+          Head (head |> getnext, head |> getv) |> ref (*return a list*) end
+        else
+          insert_unwrapped ~cur:next ~index:(index-1) ~v
+      | Null -> failwith "insert: out of bounds";
+    in insert_unwrapped ~cur:(head |> getnext) ~v ~index
 
-let remove (head: 'a list) (index: int) = 
+let remove (head: 'a list ref) (index: int) = 
   if index < 0 then failwith "remove: invalid index";
   if index >= size head then failwith "remove: invalid index";
   match index with
   | 0 ->
     let newnext = head |> getnext |> getnext and newv = head |> getnext |> getv in 
-      Head (newnext, newv)
+      Head (newnext, newv) |> ref;
   | 1 ->
-    let m_next = head |> getnext |> ref and nextnext = head |> getnext |> getnext in 
-      m_next := nextnext; (*mutable next*)
-      head
+    let nextnext = head |> getnext |> getnext and head_v = head |> getv in 
+      Head (nextnext, head_v) |> ref
   | _ ->
-    let rec remove_unwrapped = fun ~(n: 'a list) ~(index: int) ->
-      match n |> getnext |> getnext with (*=nextnext*)
-      | Head (next, _)
-      | Node (next, _) ->
-        let m_next = next |> ref and nextnext = next |> getnext in
+    let rec remove_unwrapped = fun ~(cur: 'a list ref) ~(index: int) ->
+      let next = cur |> getnext and nextnext = cur |> getnext |> getnext
+      and head_next = head |> getnext and head_v = head |> getv in 
+        match nextnext |> (!) with (*=nextnext*)
+        | Head (_, _)
+        | Node (_, _) ->
           if index = 1 then begin
-            m_next := nextnext; (*mutable next*)
-            Head (head |> getnext, head |> getv) (*return*)
+            next := !nextnext;
+            Head (head_next, head_v) |> ref (*return*)
           end else
-            remove_unwrapped ~n:next ~index:(index-1)
-      | Null ->
-        let m_next = n |> getnext |> ref in (*mutable next*)
-          m_next := Null;
-          Head (head |> getnext, head |> getv) (*return*)
-    in remove_unwrapped ~n:head ~index
+            remove_unwrapped ~cur:next ~index:(index-1)
+        | Null ->
+          next := Null;
+          Head (head_next, head_v) |> ref (*return*)
+    in remove_unwrapped ~cur:head ~index
 
-let extend (head_one: 'a list) (head_two: 'a list) = 
-  let rec extend_unwrapped = fun ~(cur: 'a list) ~(prev: 'a list ref) ->
-    match cur with
-    | Head (next, _)
-    | Node (next, _) ->
-      extend_unwrapped  ~cur:next ~prev:(ref cur)
-    | Null ->
-      prev := Node (head_two |> getnext, prev |> (!) |> getv);
-      head_one (*return*)
-  in extend_unwrapped ~cur:(head_one |> getnext) ~prev:(ref head_one)
+let extend (head_one: 'a list ref) (head_two: 'a list ref) = 
+  if head_one = ref Null then head_two
+  else
+    let head_one_next = head_one |> getnext and head_two_next = head_two |> getnext
+    and head_one_v = head_one |> getv and head_two_v = head_two |> getv in
+      let rec extend_unwrapped = fun ~(cur: 'a list ref) ->
+        match cur |> (!) with
+        | Head (next, _)
+        | Node (next, _) ->
+          extend_unwrapped ~cur:next
+        | Null ->
+          cur := Node (head_two_next, head_two_v);
+          Head (head_one_next, head_one_v) |> ref (*return*)
+      in extend_unwrapped ~cur:head_one_next
 
-let reverse (head: 'a list) =
-  let origin = ref Null in (*head = ref null*)
-  let rec reverse_unwrapped = fun ~(n: 'a list) ~(p: 'a list) -> begin
-    let next = n |> getnext
-    and nextnext = n |> getnext |> getnext in
-    match nextnext with
+let reverse (head: 'a list ref) =
+  let revd_list: 'a list ref = ref Null in (*=arbitrary, mean-nothing value.*) 
+  let rec reverse_unwrapped = fun ~(cur: 'a list ref) ~(p: 'a list ref) -> begin
+    let next = cur |> getnext and nextnext = cur |> getnext |> getnext
+    and next_v = cur |> getnext |> getv in
+    match nextnext |> (!) with
     | Head (_, _)
     | Node (_, _) ->
-      reverse_unwrapped ~n:next ~p;
-      let m_p_next = p |> getnext |> ref in begin (*keep a pointer on the last node of origin.*) (*mutable p_next*)
-        m_p_next := Node (n |> getnext, n |> getv);
-        let p_next = m_p_next |> (!) and m_p = ref p in
-          m_p := p_next end
-    | Null ->
-      origin := Head (getnext next, getv next);
-      let m_head_next = head |> getnext |> ref in begin (*mutable head_next*)
-        m_head_next := Node (next, getv n);
-        let m_p = ref p and head_next = m_head_next |> (!) in
-          m_p := head_next end
+      reverse_unwrapped ~cur:next ~p;
+      let revd_next = p |> getnext in begin (*reference the last elem of reversed list*)
+        revd_next := Node (cur, next_v);
+        p := !revd_next; end (*keep a pointer on the last node of revd_list.*)
+    | Null -> begin
+      revd_list := Head (cur, next_v); (*As we traverse backwards, append the node we see to `revd_list`*)
+      p := revd_list |> getnext |> (!); end (*keep a pointer on the last node of revd_list.*)
   end in begin
     match size head with
-    | 0 -> origin |> (!)
+    | 0 -> revd_list
     | 1 -> head
     | 2 ->
-      let first = search head 1 and second = search head 0 and ret = Null in
-        append first ret |> append second
+      let first = search head 1 and second = search head 0 and empty_list = ref Null in
+        append first empty_list |> append second
     | _ ->
-      let p = Node (Null, getv head) in
-      let _ = reverse_unwrapped ~n:head ~p in
-        origin |> (!) end
+      let _ = reverse_unwrapped ~cur:head ~p:(new_list (head |> getv)) in
+        revd_list end
 
 (*The second list in the partition has its first elem
 on the index argument.*)
-let partition (head: 'a list) (i_arg: int) =
-  (*base case*)
+let partition (head: 'a list ref) (i_arg: int) =
   if size head <= i_arg then failwith "partition: invalid argument";
   let first: 'a list ref = ref Null and second: 'a list ref = ref Null in
-  let rec partition_unwrapped = fun ~(n: 'a list) ~(i: int) ->
-    let next = n |> getnext in
-      match next with
+  let rec partition_unwrapped = fun ~(cur: 'a list ref) ~(i: int) ->
+    let next = cur |> getnext and cur_v = getv cur in
+      match next |> (!) with
       | Null ->
-        if i >= i_arg then begin
-          let v = getv n in (second := append v !second); end
+        if i >= i_arg then second := (append cur_v second) |> (!);
       | Head (_, _)
       | Node (_, _) -> begin
-        if i >= i_arg then begin
-          let v = getv n in (second := append v !second); end;
-        partition_unwrapped ~n:next ~i:(i+1);
-        if i < i_arg then begin
-          let v = getv n in (first := insert !first v 0); end;
+        if i >= i_arg then second := (append cur_v second) |> (!);
+        partition_unwrapped ~cur:next ~i:(i+1);
+        if i < i_arg then first := (insert first cur_v 0) |> (!);
       end
-  in let _ = partition_unwrapped ~n:head ~i:0 in
-  let ret = Null |> append !first |> append !second in
-    ret 
+  in
+    if head = ref Null then failwith "partition: head is null"
+    else let _ = partition_unwrapped ~cur:(head |> getnext) ~i:0 in
+      ref Null |> append first |> append second (*return this*)

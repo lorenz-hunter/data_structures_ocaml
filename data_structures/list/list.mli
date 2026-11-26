@@ -1,33 +1,35 @@
-(*This is the directory upon which all others depend.*)
 (*Singly linked.*)
 
 type 'a stdlist = 'a list
 
+(*'a list ref can be thought of as a node from here on out*)
 type 'a list =
   | Null
-  | Head of 'a list * 'a
-  | Node of 'a list * 'a 
+  | Head of 'a list ref * 'a
+  | Node of 'a list ref * 'a 
 
-val getnext : 'a list -> 'a list
+val getnext : 'a list ref -> 'a list ref 
 
-val getv : 'a list -> 'a
+val getv : 'a list ref -> 'a
 
-val new_list : 'a -> 'a list
+val new_list : 'a -> 'a list ref 
 
-val append : 'a -> 'a list -> 'a list
+val new_node : 'a list ref -> 'a -> 'a list ref 
 
-val size : 'a list -> int
+val append : 'a -> 'a list ref -> 'a list ref
 
-val search : 'a list -> int -> 'a
+val size : 'a list ref -> int
 
-val exists : 'a -> 'a list -> bool
+val search : 'a list ref -> int -> 'a
 
-val insert : 'a list -> 'a -> int -> 'a list 
+val exists : 'a -> 'a list ref -> bool
 
-val remove : 'a list -> int -> 'a list 
+val insert : 'a list ref -> 'a -> int -> 'a list ref
 
-val extend : 'a list -> 'a list -> 'a list 
+val remove : 'a list ref -> int -> 'a list ref 
 
-val reverse : 'a list -> 'a list 
+val extend : 'a list ref -> 'a list ref -> 'a list ref 
 
-val partition : 'a list -> int -> 'a list list
+val reverse : 'a list ref -> 'a list ref 
+
+val partition : 'a list ref -> int -> ('a list ref) list ref
