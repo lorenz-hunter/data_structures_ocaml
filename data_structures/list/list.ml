@@ -14,6 +14,13 @@ let getnext (node: 'a list ref) =
   | Head (l, _) -> l (*returns a ref.*)
   | Head_2 (_, _) | Node_2 (_, _) -> failwith "getnext: argument is 2d"
 
+let getnext_2 (node: 'a list ref) =
+  match !node with
+  | Null -> failwith "getnext_2: invalid argument"
+  | Node (_, _) | Head (_, _) -> failwith "getnext_2: argument is 1d"
+  | Head_2 (l, _)
+  | Node_2 (l, _) -> l 
+
 let getv (node: 'a list ref) =
   match !node with
   | Null -> failwith "getv: invalid argument"
@@ -62,7 +69,7 @@ let search (head: 'a list ref) (index: int) =
     match cur |> (!) with
     | Head (next, v)
     | Node (next, v) ->
-      if index = 0 then v
+      if index = 1 then v
       else search_unwrapped ~cur:next ~index:(index-1)
     | Null -> failwith "search: out of bounds"
     | Head_2 (_, _) | Node_2 (_, _) -> failwith "search: argument is 2d"
@@ -82,7 +89,8 @@ let exists (v: 'a) (head: 'a list ref) =
     | Null -> false 
     | Head_2 (_, _) | Node_2 (_, _) -> failwith "exists: argument is 2d"
   in
-    if v = (head |> getv) then true
+    if head = ref Null then false
+    else if v = (head |> getv) then true
     else exists_unwrapped (head |> getnext)
 
 let insert (head: 'a list ref) (v: 'a) (index: int) = 
@@ -97,7 +105,7 @@ let insert (head: 'a list ref) (v: 'a) (index: int) =
       match cur |> (!) with
       | Head (next, _)
       | Node (next, _) ->
-        if index = 1 then begin
+        if index = 2 then begin
           next := Node (next |> getnext, v);
           new_list head_next head_v end (*return*) 
         else
@@ -154,17 +162,17 @@ let reverse (head: 'a list ref) =
   let revd_list: 'a list ref = null_node () in (*=arbitrary, mean-nothing value.*) 
   let rec reverse_unwrapped = fun ~(cur: 'a list ref) ~(p: 'a list ref) -> begin
     let next = cur |> getnext and nextnext = cur |> getnext |> getnext
-    and next_v = cur |> getnext |> getv in
+    and next_v = cur |> getnext |> getv and cur_v = cur |> getv in
     match nextnext |> (!) with
     | Head (_, _)
-    | Node (_, _) ->
+    | Node (_, _) -> begin
       reverse_unwrapped ~cur:next ~p;
       let revd_next = p |> getnext in begin (*reference the last elem of reversed list*)
-        revd_next := Node (cur, next_v);
-        p := !revd_next; end (*keep a pointer on the last node of revd_list.*)
+        revd_next := Node (null_node (), cur_v);
+        p := p |> getnext |> (!) end end (*keep a pointer on the last node of revd_list.*)
     | Null -> begin
       revd_list := Head (cur, next_v); (*As we traverse backwards, append the node we see to `revd_list`*)
-      p := revd_list |> getnext |> (!); end (*keep a pointer on the last node of revd_list.*)
+      p := revd_list |> getnext |> (!) end (*keep a pointer on the last node of revd_list.*)
     | Head_2 (_, _) | Node_2 (_, _) -> failwith "reverse: argument is 2d"
   end in begin
     match size head with
@@ -175,31 +183,29 @@ let reverse (head: 'a list ref) =
         append first empty_list |> append second
     | _ ->
       let _ = reverse_unwrapped ~cur:head ~p:(new_stub (head |> getv)) in
-        revd_list end
-
-
+        revd_list end (*return this*)
 
 (*The second list in the partition has its first elem
 on the index argument.*)
 let partition (head: 'a list ref) (i_arg: int) =
   if size head <= i_arg then failwith "partition: invalid argument";
-  let first: 'a list ref = null_node () and second: 'a list ref = null_node () and head_next = head |> getnext in
+  let first: 'a list ref = null_node () and second: 'a list ref = null_node () in
   let rec partition_unwrapped = fun ~(cur: 'a list ref) ~(i: int) ->
     let next = cur |> getnext and cur_v = getv cur in
       match next |> (!) with
       | Null ->
-        if i >= i_arg then second := (append cur_v second) |> (!);
+        if i >= i_arg then (second := (append cur_v second) |> (!));
       | Head (_, _)
       | Node (_, _) -> begin
-        if i >= i_arg then second := (append cur_v second) |> (!);
+        if i >= i_arg then (second := (append cur_v second) |> (!));
         partition_unwrapped ~cur:next ~i:(i+1); (*on way to Null, only mutate second. on way back, only mutate first.*)
-        if i < i_arg then first := (insert first cur_v 0) |> (!);
+        if i < i_arg then (first := (insert first cur_v 0) |> (!));
       end
       | Head_2 (_, _) | Node_2 (_, _) -> failwith "partition: argument is 2d"
   in
     if head = null_node () then failwith "partition: head is null"
     else begin
-      let _ = partition_unwrapped ~cur:head_next ~i:1 in (*mutate first, second*)
+      let _ = partition_unwrapped ~cur:head ~i:0 in (*mutate first, second*)
       Head_2 (Node_2 (null_node (), second) |> ref, first) |> ref end (*return this*)
 
 (*search a 2d list.*)
@@ -207,15 +213,15 @@ let search_2 (head: 'a list ref) (index: int) =
   if index < 0 then failwith "search_2: invalid index";
   let rec search_2_unwrapped = fun ~(cur: 'a list ref) ~(index: int) ->
     match cur |> (!) with
-    | Head (_, _) | Node (_, _) -> failwith "search_2: 1d argument"
-    | Null -> failwith "search: out of bounds"
+    | Head (_, _) | Node (_, _) -> failwith "search_2: argument is 1d"
+    | Null -> failwith "search_2: out of bounds"
     | Head_2 (next, cur_v)
     | Node_2 (next, cur_v) ->
-      if index = 0 then cur_v 
+      if index = 1 then cur_v 
       else search_2_unwrapped ~cur:next ~index:(index-1)
   in
     if index = 0 then
       match head |> (!) with
       | Head_2 (_, head_v) -> head_v
       | _ -> failwith "search_2: invalid argument"
-    else search_2_unwrapped ~cur:(head |> getnext) ~index
+    else search_2_unwrapped ~cur:(head |> getnext_2) ~index

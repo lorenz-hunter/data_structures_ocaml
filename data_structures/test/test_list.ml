@@ -204,10 +204,11 @@ let test_partition_1 () =
       let list = new_stub 0 in (
         Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4;5];
         let first: int stdlist = {elems=search_2 (partition list 3) 0} |> to_list
-        and second: int stdlist = {elems=search_2 (partition list 3) 1} |> to_list in
-          if [[0;1;2];[3;4;5]] = [first;second] then "correct" else "incorrect"
+        and second: int stdlist = {elems=search_2 (partition list 3) 1} |> to_list in begin
+          Format.printf "first size = %d\nsecond_size=%d\n" (Stdlib.List.length first) (Stdlib.List.length second);
+          if [[0;1;2];[3;4;5]] = [first;second] then "correct" else "incorrect" end
       )
-    with _ -> "failure" 
+    with exn -> "failure: " ^ (Printexc.to_string exn)
   end
 
 let test_partition_2 () =
@@ -219,7 +220,7 @@ let test_partition_2 () =
         and second: int stdlist = {elems=search_2 (partition list 0) 1} |> to_list in
           if [[];[1]] = [first;second] then "correct" else "incorrect"
       )
-    with _ -> "failure"
+    with exn -> "failure: " ^ (Printexc.to_string exn)
   end
 
 let test_partition_3 () =

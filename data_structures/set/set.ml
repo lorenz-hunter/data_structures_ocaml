@@ -48,24 +48,17 @@ let rec is_ordered = fun set ->
 
 (*Order is preserved. If s1 and s2 are ordered sets, union s1 s2 will be an ordered set.*)
 let union s1 s2 =
-  let rec iter = fun (l: 'a list ref) (acc: 'a list ref) ->
-    let next = l |> getnext in
-    match next |> (!) with
+  let rec iter = fun (cur: 'a list ref) (acc: 'a list ref) ->
+    match cur |> (!) with
     | Null ->
-      let node = l in
-        if exists (getv node) acc then begin
-          let ret = acc |> reverse in 
-            {elems=ret} end
-        else begin
-          let ret = insert acc (getv l) 0 |> reverse in (
-            {elems=ret} ) end
+      let ret = acc |> reverse in 
+        {elems=ret}
     | Head (next, _)
     | Node (next, _) ->
-      let node = l in
-        if exists (getv node) acc then begin
-          iter next acc end
-        else begin
-          iter next (insert acc (getv node) 0) end
+      if exists (getv cur) acc then begin
+        iter next acc end
+      else begin
+        iter next (insert acc (getv cur) 0) end
     | Head_2 (_, _) | Node_2 (_, _) -> failwith "union: argument is 2d"
   in 
     if size s1.elems = 0 && size s2.elems = 0 then (*edge case*)

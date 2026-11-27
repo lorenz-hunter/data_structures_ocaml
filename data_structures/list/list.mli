@@ -12,6 +12,8 @@ type 'a list =
 
 val getnext : 'a list ref -> 'a list ref 
 
+val getnext_2 : 'a list ref -> 'a list ref
+
 val getv : 'a list ref -> 'a
 
 val null_node : unit -> 'a list ref
