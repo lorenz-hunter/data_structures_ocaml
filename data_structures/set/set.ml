@@ -145,3 +145,18 @@ let rbs v (s: int set) =
         | _ -> if not_member v the_set then false else true
     with exn -> if Printexc.to_string exn = "Failure(\"partition: invalid argument\")" then false else raise exn
   in iter s v
+
+let rbs_t i_arg (s: ('a * int) set) =
+  if s = {elems=null_node ()} then failwith "rbs_t: empty set"
+  else
+    let rec iter = fun (cur: ('a * int) set) (target_i: int) ->
+      let cur_i = (size cur.elems) / 2 in
+      let partitioned = partition cur.elems cur_i in
+      let middle: 'a * int = search (search_2 partitioned 1) 0 and lhs = search_2 partitioned 0 and rhs = search_2 partitioned 1 in
+      let cur_v = fst middle and cur_i = snd middle in
+        match (target_i < cur_i), (target_i > cur_i), (target_i = cur_i) with
+        | true, false, false -> iter {elems=lhs} target_i 
+        | false, true, false -> iter {elems=rhs} target_i 
+        | false, false, true -> cur_v (*return*) 
+        | _ -> failwith "rbs_t: match" 
+    in iter s i_arg 

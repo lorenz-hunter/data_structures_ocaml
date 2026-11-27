@@ -274,6 +274,64 @@ let test_rbs_3 () =
     with _ -> "failure"
   end
 
+let test_rbs_t_1 () =
+  Alcotest.(check string) "rbs_t" "correct" begin
+    try
+      let l1 = null_node () in
+        Stdlib.List.iter (fun x -> l1 := append x l1 |> (!)) [
+          ("a", 0);
+          ("b", 1);
+          ("c", 2);
+          ("d", 3);
+          ("e", 4);
+        ];
+        let s1 = {elems=l1} in
+          if rbs_t 2 s1 = "c" then "correct" else "incorrect"
+    with _ -> "failure"
+  end
+
+let test_rbs_t_2 () =
+  Alcotest.(check string) "rbs_t" "correct" begin
+    try
+      let l1 = null_node () in
+        Stdlib.List.iter (fun x -> l1 := append x l1 |> (!)) [];
+        let s1 = {elems=l1} in
+          if rbs_t 2 s1 = "c" then "incorrect" else "incorrect"
+    with _ -> "correct"
+  end
+
+let test_rbs_t_3 () =
+  Alcotest.(check string) "rbs_t" "correct" begin
+    try
+      let l1 = null_node () in
+        Stdlib.List.iter (fun x -> l1 := append x l1 |> (!)) [
+          ("a", 0);
+          ("b", 1);
+          ("c", 2);
+          ("d", 3);
+          ("e", 4);
+        ];
+        let s1 = {elems=l1} in
+          if rbs_t 0 s1 = "a" then "correct" else "incorrect"
+    with _ -> "failure"
+  end
+
+let test_rbs_t_4 () =
+  Alcotest.(check string) "rbs_t" "correct" begin
+    try
+      let l1 = null_node () in
+        Stdlib.List.iter (fun x -> l1 := append x l1 |> (!)) [
+          ("a", 0);
+          ("b", 1);
+          ("c", 2);
+          ("d", 3);
+          ("e", 4);
+        ];
+        let s1 = {elems=l1} in
+          if rbs_t 4 s1 = "e" then "correct" else "incorrect"
+    with _ -> "failure"
+  end
+
 let () =
   let open Alcotest in
   run "Set" [
@@ -327,5 +385,11 @@ let () =
       test_case "Test" `Quick test_rbs_1;
       test_case "Test" `Quick test_rbs_2;
       test_case "Test" `Quick test_rbs_3;
-    ]
+    ];
+    "rbs_t", [
+      test_case "Test" `Quick test_rbs_t_1;
+      test_case "Test" `Quick test_rbs_t_2;
+      test_case "Test" `Quick test_rbs_t_3;
+      test_case "Test" `Quick test_rbs_t_4;
+    ];
   ]

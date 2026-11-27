@@ -29,3 +29,5 @@ val is_superset : 'a set -> 'a set -> bool
 val is_disjoint : 'a set -> 'a set -> bool
 
 val rbs : int -> int set -> bool
+
+val rbs_t : int -> ('a * int) set -> 'a 
