@@ -7,34 +7,46 @@ type 'a list =
   | Head_2 of 'a list ref * 'a list ref
   | Node_2 of 'a list ref * 'a list ref
 
-let getnext (node: 'a list ref) =
-  match !node with
-  | Null -> failwith "getnext: invalid argument"
-  | Node (l, _)
-  | Head (l, _) -> l (*returns a ref.*)
-  | Head_2 (_, _) | Node_2 (_, _) -> failwith "getnext: argument is 2d"
+type 'a any = V of 'a | L of 'a list ref 
 
-let getnext_2 (node: 'a list ref) =
-  match !node with
-  | Null -> failwith "getnext_2: invalid argument"
-  | Node (_, _) | Head (_, _) -> failwith "getnext_2: argument is 1d"
-  | Head_2 (l, _)
-  | Node_2 (l, _) -> l 
+let getnext (arg: 'a any) =
+  match arg with
+  | V _ -> failwith "getnext: value cannot be unwrapped"
+  | L node ->
+    match !node with
+    | Null -> failwith "getnext: null node"
+    | Node (l, _)
+    | Head (l, _)
+    | Head_2 (l, _)
+    | Node_2 (l, _) -> L l (*returns a ref*)
 
-let getv (node: 'a list ref) =
-  match !node with
-  | Null -> failwith "getv: invalid argument"
-  | Node (_, v) 
-  | Head (_, v) -> v
-  | Head_2 (_, _) | Node_2 (_, _) -> failwith "getv: argument is 2d"
+let getv (arg: 'a any) =
+  match arg with
+  | V _ -> failwith "getv: value cannot be unwrapped"
+  | L node ->
+    match !node with
+    | Null -> failwith "getv: null node"
+    | Node (_, v) 
+    | Head (_, v)
+    | Head_2 (_, v)
+    | Node_2 (_, v) -> v 
 
 let null_node () = ref Null
 
-let new_stub v = Head (null_node (), v) |> ref
+let new_stub (arg: 'a any) =
+  match arg with
+  | V v -> Head (null_node (), v) |> ref |> L (*return any*)
+  | L l -> Head_2 (null_node (), l) |> ref |> L (*return any*)
 
-let new_list next v = Head (next, v) |> ref
+let new_list next (arg: 'a any)
+  match arg with
+  | V v -> Head (next, v) |> ref |> L (*return any*)
+  | L l -> Head_2 (next, l) |> ref |> L (*return any*)
 
-let new_node (next: 'a list ref) (v: 'a) = Node (next, v) |> ref
+let new_node next (arg: 'a any)
+  match arg with
+  | V v -> Node (next, v) |> ref |> L (*return any*)
+  | L l -> = Node_2 (next, l) |> ref |> L (*return any*)
 
 let append (v: 'a) (head: 'a list ref) =
   if head = null_node () then

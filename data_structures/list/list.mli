@@ -8,38 +8,42 @@ type 'a list =
   | Head of 'a list ref * 'a
   | Node of 'a list ref * 'a
   | Head_2 of 'a list ref * 'a list ref
-  | Node_2 of 'a list ref * 'a list ref
+  | Node_2 of 'a list ref * 'a list ref 
 
-val getnext : 'a list ref -> 'a list ref 
+type 'a any = V of 'a | L of 'a list ref
 
-val getnext_2 : 'a list ref -> 'a list ref
+val getnext : 'a any -> 'a any 
 
-val getv : 'a list ref -> 'a
+val getv : 'a any -> 'a
 
-val null_node : unit -> 'a list ref
+val null_node : unit -> 'a any
 
-val new_stub : 'a -> 'a list ref
+val new_stub : 'a -> 'a any
 
-val new_list : 'a list ref -> 'a -> 'a list ref
+val new_list : 'a any -> 'a -> 'a any
 
-val new_node : 'a list ref -> 'a -> 'a list ref
+val new_node : 'a any -> 'a -> 'a any
 
-val append : 'a -> 'a list ref -> 'a list ref
+(*Distinguishes between 'a and 'a list ref*)
+val append : 'a any -> 'a any -> 'a any
 
-val size : 'a list ref -> int
+val size : 'a any -> int
 
-val search : 'a list ref -> int -> 'a
+(*Distinguishes between 'a and 'a list ref (search_2)*)
+val search : 'a any -> int -> 'a any
 
-val exists : 'a -> 'a list ref -> bool
+(*Distinguishes betweel 'a and 'a list ref*)
+val exists : 'a any -> 'a any -> bool
 
-val insert : 'a list ref -> 'a -> int -> 'a list ref
+(*Distinguishes between 'a and 'a list ref*)
+val insert : 'a any -> 'a any -> int -> 'a any
 
-val remove : 'a list ref -> int -> 'a list ref 
+val remove : 'a any -> int -> 'a any 
 
-val extend : 'a list ref -> 'a list ref -> 'a list ref 
+val extend : 'a any -> 'a any -> 'a any 
 
-val reverse : 'a list ref -> 'a list ref 
+val reverse : 'a any -> 'a any 
 
-val partition : 'a list ref -> int -> 'a list ref 
+val partition : 'a any -> int -> 'a any 
 
-val search_2 : 'a list ref -> int -> 'a list ref 
+val search_2 : 'a any -> int -> 'a any
