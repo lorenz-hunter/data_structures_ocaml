@@ -2,13 +2,13 @@ open List
 
 type 'a set = {elems: 'a list ref}
 
-val new_set : 'a -> 'a set
+val new_set : 'a any -> 'a set
 
 val to_list : 'a set -> 'a stdlist (*utility*)
 
-val member : 'a -> 'a set -> bool 
+val member : 'a any -> 'a set -> bool 
 
-val not_member : 'a -> 'a set -> bool
+val not_member : 'a any -> 'a set -> bool
 
 val cardinality : 'a set -> int
 
@@ -30,4 +30,4 @@ val is_disjoint : 'a set -> 'a set -> bool
 
 val rbs : int -> int set -> bool
 
-val rbs_t : int -> ('a * int) set -> 'a 
+val rbs_t : int -> ('a * int) set -> 'a any
