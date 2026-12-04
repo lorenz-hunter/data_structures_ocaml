@@ -9,27 +9,29 @@ type 'a list =
 
 type 'a any = V of 'a | L of 'a list ref 
 
-let getnext (arg: 'a any) =
-  match arg with
-  | V _ -> failwith "getnext: value cannot be unwrapped"
-  | L node ->
-    match !node with
-    | Null -> failwith "getnext: null node"
-    | Node (l, _)
-    | Head (l, _)
-    | Head_2 (l, _)
-    | Node_2 (l, _) -> L l (*returns a ref*)
+  
 
-let getv (arg: 'a any) =
-  match arg with
-  | V _ -> failwith "getv: value cannot be unwrapped"
-  | L node ->
-    match !node with
-    | Null -> failwith "getv: null node"
-    | Node (_, v) 
-    | Head (_, v)
-    | Head_2 (_, v)
-    | Node_2 (_, v) -> v 
+let getnext (arg: 'a list ref) =
+  match node |> (!) with
+  | Null -> failwith "getnext: null node"
+  | Node (l, _)
+  | Head (l, _)
+  | Head_2 (l, _)
+  | Node_2 (l, _) -> l (*invariably returns 'a list ref*)
+
+let getv (arg: 'a list ref) =
+  match arg |> (!) with
+  | Null -> failwith "getv: null node"
+  | Node (_, v) 
+  | Head (_, v) -> V v
+  | Head_2 (_, l)
+  | Node_2 (_, l) -> L l
+
+(*Return true if arg is a 1d list, false otherwise*)
+let typ (arg: 'a list ref) =
+  match arg |> getv with
+  | V _ -> true 
+  | L _ -> false
 
 let null_node () = ref Null
 
@@ -48,28 +50,36 @@ let new_node next (arg: 'a any)
   | V v -> Node (next, v) |> ref |> L (*return any*)
   | L l -> = Node_2 (next, l) |> ref |> L (*return any*)
 
-let append (v: 'a) (head: 'a list ref) =
+let append (arg: 'a any) (head: 'a list ref) =
   if head = null_node () then
-    new_stub v (*return*)
-  else
-    let head_next = head |> getnext and head_v = head |> getv in
-    let rec append_unwrapped = fun ~(v: 'a) ~(cur: 'a list ref) ->
+    new_stub arg (*return*)
+  else if head = Head_2 (_, _) & arg = V _ || head = Head (_, _) & arg = L _ then
+    failwith "append: invalid argument"
+  else let head_next = head |> getnext and head_v = head |> getv in
+    let rec append_unwrapped = fun ~(arg: 'a any) ~(cur: 'a list ref) ->
       match cur |> (!) with
       | Head (next, _)
-      | Node (next, _) -> append_unwrapped ~v ~cur:next
+      | Node (next, _)
+      | Head_2 (next, _)
+      | Node_2 (next, _) -> append_unwrapped ~arg ~cur:next
       | Null ->
-        cur := Node (null_node (), v); (*traverse to end of list, then make last node the new one.*)
-        new_list head_next head_v (*return*)
-      | Head_2 (_, _) | Node_2 (_, _) -> failwith "append: argument is 2d"
-    in append_unwrapped ~v ~cur:head_next
+        match arg with
+        | V v ->
+          cur := Node (null_node (), v); (*traverse to end of list, then make last node the new one.*)
+          new_list head_next head_v (*return*)
+        | L l ->
+          cur := Node_2 (null_node (), l); (*traverse to end of list, then make last node the new one.*)
+          new_list head_next head_v (*return*)
+    in append_unwrapped ~arg ~cur:head_next
 
 let size (head: 'a list ref) =
   let rec size_unwrapped = fun ~(cur: 'a list ref) ~(acc: int) ->
     match cur |> (!) with
     | Head (next, _)
-    | Node (next, _) -> size_unwrapped ~cur:next ~acc:(acc+1) 
+    | Node (next, _)
+    | Head_2 (next, _)
+    | Node_2 (next, _) -> size_unwrapped ~cur:next ~acc:(acc+1)  
     | Null -> acc
-    | Head_2 (_, _) | Node_2 (_, _) -> failwith "size: argument is 2d"
   in
     if head = null_node () then 0
     else size_unwrapped ~cur:(head |> getnext) ~acc:1
@@ -80,51 +90,82 @@ let search (head: 'a list ref) (index: int) =
   let rec search_unwrapped = fun ~(cur: 'a list ref) ~(index: int) ->
     match cur |> (!) with
     | Head (next, v)
-    | Node (next, v) ->
-      if index = 1 then v
+    | Node (next, v)
+    | Head_2 (next, v)
+    | Node_2 (next, v) ->
+      if index = 1 then
+        match v with
+        | V _ -> V v
+        | L _ -> L v (*return any*) 
       else search_unwrapped ~cur:next ~index:(index-1)
     | Null -> failwith "search: out of bounds"
-    | Head_2 (_, _) | Node_2 (_, _) -> failwith "search: argument is 2d"
   in 
     if index = 0 then head |> getv
     else search_unwrapped ~cur:(head |> getnext) ~index
 
 (*Check if a value `v` exists in the list `ll`. Returns bool.*)
-let exists (v: 'a) (head: 'a list ref) =
+let exists (arg: 'a any) (head: 'a list ref) =
   let rec exists_unwrapped = fun (cur: 'a list ref) ->
     match cur |> (!) with
     | Head (next, cur_v)
-    | Node (next, cur_v) ->
-      if v = cur_v then true
-      else
-        exists_unwrapped next
+    | Node (next, cur_v)
+    | Head_2 (next, cur_v)
+    | Node_2 (next, cur_v) ->
+      match arg with
+      | V v ->
+        if v = cur_v then true
+        else
+          exists_unwrapped next
+      | L v ->
+        if ((*v = cur v*) (*Maybe come up with 'is_identical l1 l2' to compare 1d lists*)
+          for i in size head do
+            if search i v != search i cur_v then false 
+          done; true )
+        then true else exists_unwrapped next
     | Null -> false 
-    | Head_2 (_, _) | Node_2 (_, _) -> failwith "exists: argument is 2d"
   in
     if head = ref Null then false
-    else if v = (head |> getv) then true
-    else exists_unwrapped (head |> getnext)
+    else
+      match head |> getv with
+      | V v ->
+        if arg = v then true
+        else exists_unwrapped (head |> getnext) 
+      | L l -> 
+        if arg = l then true
+        else exists_unwrapped (head |> getnext) 
 
-let insert (head: 'a list ref) (v: 'a) (index: int) = 
+let insert (head: 'a list ref) (arg: 'a any) (index: int) = 
   if index < 0 then failwith "insert: invalid index";
-  if head = null_node () then new_stub v (*return a list*)
+  if head = null_node () then new_stub arg (*return a list*)
   else if index = 0 then begin (*case: index=0*)
     let cycle_preventer = new_node (head |> getnext) (head |> getv) in (*new node with head value*)
-      new_list cycle_preventer v end (*return*)
+      new_list cycle_preventer arg end (*return*)
   else
-    let head_next = head |> getnext and head_v = head |> getv in
-    let rec insert_unwrapped = fun ~(cur: 'a list ref) ~(v: 'a) ~(index: int) ->
+    let head_next: 'a list ref = head |> getnext and head_v: 'a any = head |> getv in
+    let rec insert_unwrapped = fun ~(cur: 'a list ref) ~(arg: 'a any) ~(index: int) ->
       match cur |> (!) with
       | Head (next, _)
       | Node (next, _) ->
         if index = 2 then begin
-          next := Node (next |> getnext, v);
-          new_list head_next head_v end (*return*) 
+          match arg with
+          | V v ->
+            next := Node (next |> getnext, v);
+            new_list head_next head_v end (*return*) 
+          | L _ -> failwith "insert: argument list is 1d, but arg is a list"
         else
-          insert_unwrapped ~cur:next ~index:(index-1) ~v
+          insert_unwrapped ~cur:next ~index:(index-1) ~arg
+      | Head_2 (next, _)
+      | Node_2 (next, _) ->
+        if index = 2 then begin
+          match arg with
+          | V _ -> failwith "insert: argument list is 2d, bug arg is 'a"
+          | L l ->
+            next := Node_2 (next |> getnext, l);
+            new_list head_next head_v end (*return*) 
+        else
+          insert_unwrapped ~cur:next ~index:(index-1) ~arg
       | Null -> failwith "insert: out of bounds";
-      | Head_2 (_, _) | Node_2 (_, _) -> failwith "insert: argument is 2d"
-    in insert_unwrapped ~cur:head_next ~v ~index
+    in insert_unwrapped ~cur:head_next ~arg ~index
 
 let remove (head: 'a list ref) (index: int) = 
   if index < 0 then failwith "remove: invalid index";
@@ -142,7 +183,9 @@ let remove (head: 'a list ref) (index: int) =
       and head_next = head |> getnext and head_v = head |> getv in 
         match nextnext |> (!) with (*=nextnext*)
         | Head (_, _)
-        | Node (_, _) ->
+        | Node (_, _)
+        | Head_2 (_, _)
+        | Node_2 (_, _) ->
           if index = 1 then begin
             next := !nextnext;
             new_list head_next head_v (*return*)
@@ -151,41 +194,66 @@ let remove (head: 'a list ref) (index: int) =
         | Null ->
           next := Null;
           new_list head_next head_v (*return*)
-        | Head_2 (_, _) | Node_2 (_, _) -> failwith "remove: argument is 2d"
     in remove_unwrapped ~cur:head ~index
 
 let extend (head_one: 'a list ref) (head_two: 'a list ref) = 
   if head_one = null_node () then head_two
   else
     let head_one_next = head_one |> getnext and head_two_next = head_two |> getnext
-    and head_one_v = head_one |> getv and head_two_v = head_two |> getv in
+    and head_one_v = head_one |> getv and head_two_v = head_two |> getv
+    and head_one_is_1d: bool = typ head_one and head_two_is_1d: bool = typ head_two in
       let rec extend_unwrapped = fun ~(cur: 'a list ref) ->
         match cur |> (!) with
         | Head (next, _)
-        | Node (next, _) ->
+        | Node (next, _)
+        | Head_2 (next, _)
+        | Node_2 (next, _) ->
           extend_unwrapped ~cur:next
         | Null ->
-          cur := Node (head_two_next, head_two_v);
-          new_list head_one_next head_one_v (*return this*)
-        | Head_2 (_, _) | Node_2 (_, _) -> failwith "extend: remove is 2d"
+          if head_one_is_1d and not (head_two_is_1d) || not (head_one_is_1d) & head_two_is_1d then
+            failwith "extend: list arguments do not have same dimension"
+          else 
+            match head_two_v with
+            | V v ->
+              cur := Node (head_two_next, v);
+              new_list head_one_next head_one_v (*return this*)
+            | L l ->
+              cur := Node_2 (head_two_next, l);
+              new_list head_one_next head_one_v (*return this*)
       in extend_unwrapped ~cur:head_one_next
 
 let reverse (head: 'a list ref) =
   let revd_list: 'a list ref = null_node () in (*=arbitrary, mean-nothing value.*) 
   let rec reverse_unwrapped = fun ~(cur: 'a list ref) ~(p: 'a list ref) -> begin
     let next = cur |> getnext and nextnext = cur |> getnext |> getnext
-    and next_v = cur |> getnext |> getv and cur_v = cur |> getv in
-    match nextnext |> (!) with
-    | Head (_, _)
-    | Node (_, _) -> begin
-      reverse_unwrapped ~cur:next ~p;
-      let revd_next = p |> getnext in begin (*reference the last elem of reversed list*)
-        revd_next := Node (null_node (), cur_v);
-        p := p |> getnext |> (!) end end (*keep a pointer on the last node of revd_list.*)
-    | Null -> begin
-      revd_list := Head (cur, next_v); (*As we traverse backwards, append the node we see to `revd_list`*)
-      p := revd_list |> getnext |> (!) end (*keep a pointer on the last node of revd_list.*)
-    | Head_2 (_, _) | Node_2 (_, _) -> failwith "reverse: argument is 2d"
+    and next_v = cur |> getnext |> getv and cur_v = cur |> getv
+    and head_is_1d: bool = typ head in
+      match nextnext |> (!) with
+      | Head (_, _)
+      | Node (_, _) ->
+        begin
+          reverse_unwrapped ~cur:next ~p;
+          let revd_next = p |> getnext in begin (*reference the last elem of reversed list*)
+            revd_next := Node (null_node (), cur_v);
+            p := p |> getnext |> (!) end (*keep a pointer on the last node of revd_list.*)
+        end
+      | Head_2 (_, _)
+      | Node_2 (_, _) ->
+        begin
+          reverse_unwrapped ~cur:next ~p;
+          let revd_next = p |> getnext in begin (*reference the last elem of reversed list*)
+            revd_next := Node_2 (null_node (), cur_v);
+            p := p |> getnext |> (!) end (*keep a pointer on the last node of revd_list.*)
+        end
+      | Null ->
+        begin
+          if head_is_1d then
+            begin revd_list := Head (cur, next_v); (*As we traverse backwards, append the node we see to `revd_list`*)
+            p := revd_list |> getnext |> (!) end (*keep a pointer on the last node of revd_list.*)
+          else
+            begin revd_list := Head_2 (cur, next_v); (*As we traverse backwards, append the node we see to `revd_list`*)
+            p := revd_list |> getnext |> (!) end (*keep a pointer on the last node of revd_list.*)
+        end
   end in begin
     match size head with
     | 0 -> revd_list
@@ -201,39 +269,24 @@ let reverse (head: 'a list ref) =
 on the index argument.*)
 let partition (head: 'a list ref) (i_arg: int) =
   if size head <= i_arg then failwith "partition: invalid argument";
-  let first: 'a list ref = null_node () and second: 'a list ref = null_node () in
+  let first: 'a list ref = null_node () and second: 'a list ref = null_node ()
+  and head_is_1d: bool = typ head in
   let rec partition_unwrapped = fun ~(cur: 'a list ref) ~(i: int) ->
     let next = cur |> getnext and cur_v = getv cur in
       match next |> (!) with
       | Null ->
         if i >= i_arg then (second := (append cur_v second) |> (!));
       | Head (_, _)
-      | Node (_, _) -> begin
-        if i >= i_arg then (second := (append cur_v second) |> (!));
-        partition_unwrapped ~cur:next ~i:(i+1); (*on way to Null, only mutate second. on way back, only mutate first.*)
-        if i < i_arg then (first := (insert first cur_v 0) |> (!));
-      end
-      | Head_2 (_, _) | Node_2 (_, _) -> failwith "partition: argument is 2d"
+      | Node (_, _)
+      | Head_2 (_, _)
+      | Node_2 (_, _) ->
+        begin
+          if i >= i_arg then (second := (append cur_v second) |> (!));
+          partition_unwrapped ~cur:next ~i:(i+1); (*on way to Null, only mutate second. on way back, only mutate first.*)
+          if i < i_arg then (first := (insert first cur_v 0) |> (!));
+        end
   in
     if head = null_node () then failwith "partition: head is null"
     else begin
       let _ = partition_unwrapped ~cur:head ~i:0 in (*mutate first, second*)
-      Head_2 (Node_2 (null_node (), second) |> ref, first) |> ref end (*return this*)
-
-(*search a 2d list.*)
-let search_2 (head: 'a list ref) (index: int) = 
-  if index < 0 then failwith "search_2: invalid index";
-  let rec search_2_unwrapped = fun ~(cur: 'a list ref) ~(index: int) ->
-    match cur |> (!) with
-    | Head (_, _) | Node (_, _) -> failwith "search_2: argument is 1d"
-    | Null -> failwith "search_2: out of bounds"
-    | Head_2 (next, cur_v)
-    | Node_2 (next, cur_v) ->
-      if index = 1 then cur_v 
-      else search_2_unwrapped ~cur:next ~index:(index-1)
-  in
-    if index = 0 then
-      match head |> (!) with
-      | Head_2 (_, head_v) -> head_v
-      | _ -> failwith "search_2: invalid argument"
-    else search_2_unwrapped ~cur:(head |> getnext_2) ~index
+      null_node () |> append first |> append second (*return this*)

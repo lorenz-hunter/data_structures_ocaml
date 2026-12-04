@@ -12,38 +12,40 @@ type 'a list =
 
 type 'a any = V of 'a | L of 'a list ref
 
-val getnext : 'a any -> 'a any 
+val getnext : 'a list ref -> 'a list ref 
 
-val getv : 'a any -> 'a
+val getv : 'a list ref -> 'a any
 
-val null_node : unit -> 'a any
+val typ : 'a list ref -> bool
 
-val new_stub : 'a -> 'a any
+val null_node : unit -> 'a list ref 
 
-val new_list : 'a any -> 'a -> 'a any
+val new_stub : 'a any -> 'a list ref
 
-val new_node : 'a any -> 'a -> 'a any
+val new_list : 'a list ref -> 'a any -> 'a list ref 
 
-(*Distinguishes between 'a and 'a list ref*)
-val append : 'a any -> 'a any -> 'a any
+val new_node : 'a list ref -> 'a any -> 'a list ref 
 
-val size : 'a any -> int
+(*Distinguishes between 'a and 'a list ref*) (*check*)
+val append : 'a any -> 'a list ref -> 'a list ref 
+
+val size : 'a list ref -> int
 
 (*Distinguishes between 'a and 'a list ref (search_2)*)
-val search : 'a any -> int -> 'a any
+val search : 'a list ref -> int -> 'a any
 
 (*Distinguishes betweel 'a and 'a list ref*)
-val exists : 'a any -> 'a any -> bool
+val exists : 'a any -> 'a list ref -> bool
 
 (*Distinguishes between 'a and 'a list ref*)
-val insert : 'a any -> 'a any -> int -> 'a any
+val insert : 'a list ref -> 'a any -> int -> 'a list ref 
 
-val remove : 'a any -> int -> 'a any 
+val remove : 'a list ref -> int -> 'a list ref 
 
-val extend : 'a any -> 'a any -> 'a any 
+val extend : 'a list ref -> 'a list ref -> 'a list ref 
 
-val reverse : 'a any -> 'a any 
+val reverse : 'a list ref -> 'a list ref 
 
-val partition : 'a any -> int -> 'a any 
+val partition : 'a list ref -> int -> 'a list ref 
 
-val search_2 : 'a any -> int -> 'a any
+val is_identical : 'a list ref -> 'a list ref -> bool
