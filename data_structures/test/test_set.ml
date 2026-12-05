@@ -336,60 +336,60 @@ let () =
   let open Alcotest in
   run "Set" [
     "member", [
-      test_case "Test" `Quick test_member_1;
-      test_case "Test" `Quick test_member_2
+      test_case "test middle elem" `Quick test_member_1;
+      test_case "test first elem" `Quick test_member_2
     ];
     "not member", [
-      test_case "Test" `Quick test_not_member_1;
-      test_case "Test" `Quick test_not_member_2
+      test_case "test end elem" `Quick test_not_member_1;
+      test_case "test nonexistent elem" `Quick test_not_member_2
     ];
     "cardinality", [
-      test_case "Test" `Quick test_cardinality_1;
-      test_case "Test" `Quick test_cardinality_2
+      test_case "full set" `Quick test_cardinality_1;
+      test_case "null node" `Quick test_cardinality_2
     ];
     "is_ordered", [
-      test_case "Test" `Quick test_is_ordered_1;
-      test_case "Test" `Quick test_is_ordered_2;
-      test_case "Test" `Quick test_is_ordered_3;
-      test_case "Test" `Quick test_is_ordered_4
+      test_case "ordered set of 10" `Quick test_is_ordered_1;
+      test_case "ordered set of 1" `Quick test_is_ordered_2;
+      test_case "unordered set" `Quick test_is_ordered_3;
+      test_case "negative elems" `Quick test_is_ordered_4
     ];
     "union", [
-      test_case "Test" `Quick test_union_1;
-      test_case "Test" `Quick test_union_2;
-      test_case "Test" `Quick test_union_3;
+      test_case "lists with an intersection" `Quick test_union_1;
+      test_case "empty lists" `Quick test_union_2;
+      test_case "lists with no intersection" `Quick test_union_3;
     ];
     "intersection", [
-      test_case "Test" `Quick test_intersection_1;
-      test_case "Test" `Quick test_intersection_2;
-      test_case "Test" `Quick test_intersection_3
+      test_case "intersection of size 2" `Quick test_intersection_1;
+      test_case "intersection of empty lists" `Quick test_intersection_2;
+      test_case "lists of 1, no intersection" `Quick test_intersection_3
     ];
     "difference", [
-      test_case "Test" `Quick test_difference_1
+      test_case "difference of 2" `Quick test_difference_1
     ];
     "sym_diff", [
-      test_case "Test" `Quick test_sym_diff_1
+      test_case "lists with an intersection" `Quick test_sym_diff_1
     ];
     "is_subset", [
-      test_case "Test" `Quick test_is_subset_1;
-      test_case "Test" `Quick test_is_subset_2;
+      test_case "is a subset" `Quick test_is_subset_1;
+      test_case "not a subset" `Quick test_is_subset_2;
     ];
     "is_superset", [
-      test_case "Test" `Quick test_is_superset_1;
-      test_case "Test" `Quick test_is_superset_2;
+      test_case "is a superset" `Quick test_is_superset_1;
+      test_case "is not a superset" `Quick test_is_superset_2;
     ];
     "is_disjoint", [
-      test_case "Test" `Quick test_is_disjoint_1;
-      test_case "Test" `Quick test_is_disjoint_2;
+      test_case "disjoint sets" `Quick test_is_disjoint_1;
+      test_case "non-disjoint sets" `Quick test_is_disjoint_2;
     ];
     "rbs", [
-      test_case "Test" `Quick test_rbs_1;
-      test_case "Test" `Quick test_rbs_2;
-      test_case "Test" `Quick test_rbs_3;
+      test_case "list of 4" `Quick test_rbs_1;
+      test_case "list of 1" `Quick test_rbs_2;
+      test_case "empty list" `Quick test_rbs_3;
     ];
     "rbs_t", [
-      test_case "Test" `Quick test_rbs_t_1;
-      test_case "Test" `Quick test_rbs_t_2;
-      test_case "Test" `Quick test_rbs_t_3;
-      test_case "Test" `Quick test_rbs_t_4;
+      test_case "Search middle index" `Quick test_rbs_t_1;
+      test_case "Search empty list" `Quick test_rbs_t_2;
+      test_case "Search first index" `Quick test_rbs_t_3;
+      test_case "Search end index" `Quick test_rbs_t_4;
     ];
   ]

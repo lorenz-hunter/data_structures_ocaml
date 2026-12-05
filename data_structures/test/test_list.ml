@@ -203,9 +203,8 @@ let test_partition_1 () =
     try
       let list = new_stub 0 in (
         Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4;5];
-        let first: int stdlist = {elems=search_2 (partition list 3) 0} |> to_list
-        and second: int stdlist = {elems=search_2 (partition list 3) 1} |> to_list in begin
-          Format.printf "first size = %d\nsecond_size=%d\n" (Stdlib.List.length first) (Stdlib.List.length second);
+        let first: int stdlist = {elems=search (partition list 3) 0} |> to_list
+        and second: int stdlist = {elems=search (partition list 3) 1} |> to_list in begin
           if [[0;1;2];[3;4;5]] = [first;second] then "correct" else "incorrect" end
       )
     with exn -> "failure: " ^ (Printexc.to_string exn)
@@ -237,41 +236,41 @@ let () =
   let open Alcotest in
   run "List" [
     "append", [
-      test_case "Test" `Quick test_append_1;
-      test_case "Test" `Quick test_append_2
+      test_case "Append to null node" `Quick test_append_1;
+      test_case "Append to list" `Quick test_append_2
     ];
     "size", [
-      test_case "Test" `Quick test_size_1;
-      test_case "Test" `Quick test_size_2;
+      test_case "Size of stub" `Quick test_size_1;
+      test_case "Size of null node" `Quick test_size_2;
     ];
     "search", [
-      test_case "Test" `Quick test_search_1;
-      test_case "Test" `Quick test_search_2;
-      test_case "Test" `Quick test_search_3
+      test_case "Search middle index" `Quick test_search_1;
+      test_case "Search end index" `Quick test_search_2;
+      test_case "Search invalid index" `Quick test_search_3
     ];
     "insert", [
-      test_case "Test" `Quick test_insert_1;
-      test_case "Test" `Quick test_insert_2;
-      test_case "Test" `Quick test_insert_3
+      test_case "Insert middle index" `Quick test_insert_1;
+      test_case "Insert first index" `Quick test_insert_2;
+      test_case "Insert to null node" `Quick test_insert_3
     ];
     "remove", [
-      test_case "Test" `Quick test_remove_1;
-      test_case "Test" `Quick test_remove_2;
-      test_case "Test" `Quick test_remove_3;
-      test_case "Test" `Quick test_remove_4;
+      test_case "Remove middle index" `Quick test_remove_1;
+      test_case "Remove first index" `Quick test_remove_2;
+      test_case "Remove out-of-bounds" `Quick test_remove_3;
+      test_case "Remove last index" `Quick test_remove_4;
     ];
     "extend", [
-      test_case "Test" `Quick test_extend_1;
-      test_case "Test" `Quick test_extend_2;
+      test_case "Size test" `Quick test_extend_1;
+      test_case "Search test" `Quick test_extend_2;
     ];
     "reverse", [
-      test_case "Test" `Quick test_reverse_1;
-      test_case "Test" `Quick test_reverse_2;
-      test_case "Test" `Quick test_reverse_3;
+      test_case "Reverse list of 10" `Quick test_reverse_1;
+      test_case "Reverse list of 2" `Quick test_reverse_2;
+      test_case "Reverse null node" `Quick test_reverse_3;
     ];
     "partition", [
-      test_case "Test" `Quick test_partition_1;
-      test_case "Test" `Quick test_partition_2;
-      test_case "Test" `Quick test_partition_3;
+      test_case "List of 6" `Quick test_partition_1;
+      test_case "List of 1" `Quick test_partition_2;
+      test_case "Partition null node" `Quick test_partition_3;
     ]
   ]

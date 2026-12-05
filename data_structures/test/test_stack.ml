@@ -72,19 +72,19 @@ let () =
   let open Alcotest in
   run "Stack" [
     "peek", [
-      test_case "Test" `Quick test_peek_1;
-      test_case "Test" `Quick test_peek_1;
+      test_case "peek non-empty list" `Quick test_peek_1;
+      test_case "peek empty list" `Quick test_peek_2;
     ];
     "push", [
-      test_case "Test" `Quick test_push_1;
-      test_case "Test" `Quick test_push_2;
+      test_case "push to non-empty list" `Quick test_push_1;
+      test_case "push to empty list" `Quick test_push_2;
     ];
     "pop", [
-      test_case "Test" `Quick test_pop_1;
-      test_case "Test" `Quick test_pop_2;
+      test_case "non-empty list" `Quick test_pop_1;
+      test_case "pop from empty list" `Quick test_pop_2;
     ];
     "is_empty", [
-      test_case "Test" `Quick test_is_empty_1;
-      test_case "Test" `Quick test_is_empty_2;
+      test_case "empty list" `Quick test_is_empty_1;
+      test_case "non-empty list" `Quick test_is_empty_2;
     ];
   ]
