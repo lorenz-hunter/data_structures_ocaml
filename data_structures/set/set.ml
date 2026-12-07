@@ -31,10 +31,13 @@ let rec is_ordered = fun set ->
     | Head (next, this_node_v)
     | Node (next, this_node_v) -> begin
       try
-        if prev |> getv <= this_node_v then
-          is_ordered_unwrapped ~cur:next ~prev:cur
-        else false
-      with _ -> failwith "is_ordered: invalid argument" end;
+        match prev |> getv with
+        | V prev_v ->
+          if prev_v <= this_node_v then
+            is_ordered_unwrapped ~cur:next ~prev:cur
+          else false
+        | L _ -> failwith "is_ordered: argument is 2d"
+      with _ -> failwith "is_ordered: argument set is not int set" end;
     | Head_2 (_, _) | Node_2 (_, _) -> failwith "is_ordered: argument is 2d"
   in
     if size set.elems > 2 then
@@ -73,13 +76,19 @@ let intersection (s1: 'a set) (s2: 'a set) =
     match l |> (!) with
     | Null -> {elems=reverse acc}
     | Head (next, this_node_v)
-    | Node (next, this_node_v)
-    | Head_2 (next, this_node_v)
-    | Node_2 (next, this_node_v)
-      if exists this_node_v store then
-        iter ~store next (insert acc this_node_v 0)
-      else
-        iter ~store:(insert store this_node_v 0) next acc  
+    | Node (next, this_node_v) ->
+      let v = V this_node_v in
+        if exists v store then
+          iter ~store next (insert acc v 0)
+        else
+          iter ~store:(insert store v 0) next acc  
+    | Head_2 (next, this_node_l)
+    | Node_2 (next, this_node_l) ->
+      let l = L this_node_l in
+        if exists l store then
+          iter ~store next (insert acc l 0)
+        else
+          iter ~store:(insert store l 0) next acc  
   in iter (extend s1.elems s2.elems) (null_node ())
 
 (*Find the elements which are only in set 1.*)
@@ -88,13 +97,17 @@ let difference (s1: 'a set) (s2: 'a set) =
     match e1 |> (!) with
     | Null -> {elems=reverse acc}
     | Head (next, this_node_v)
-    | Node (next, this_node_v)
-    | Head_2 (next, this_node_v)
-    | Node_2 (next, this_node_v) ->
-      if member this_node_v s2 then
+    | Node (next, this_node_v) ->
+      if member (V this_node_v) s2 then
         iter next acc
       else
-        iter next (insert acc this_node_v 0)
+        iter next (insert acc (V this_node_v) 0)
+    | Head_2 (next, this_node_l)
+    | Node_2 (next, this_node_l) ->
+      if member (L this_node_l) s2 then
+        iter next acc
+      else
+        iter next (insert acc (L this_node_l) 0)
   in iter s1.elems (null_node ())
 
 (*Order is preserved.*)
@@ -109,10 +122,14 @@ let is_subset s1 s2 =
     match e1 |> (!) with
     | Null -> true
     | Head (next, this_node_v)
-    | Node (next, this_node_v)
-    | Head_2 (next, this_node_v)
-    | Node_2 (next, this_node_v) _>
-      if member this_node_v s2 then
+    | Node (next, this_node_v) ->
+      if member (V this_node_v) s2 then
+        iter next 
+      else
+        false
+    | Head_2 (next, this_node_l)
+    | Node_2 (next, this_node_l) ->
+      if member (L this_node_l) s2 then
         iter next 
       else
         false
@@ -127,34 +144,35 @@ let is_disjoint s1 s2 =
     match e1 |> (!) with
     | Null -> true 
     | Head (next, this_node_v)
-    | Node (next, this_node_v)
-    | Head_2 (next, this_node_v)
-    | Node_2 (next, this_node_v) ->
-      if not_member this_node_v s2 then
+    | Node (next, this_node_v) ->
+      if not_member (V this_node_v) s2 then
+        iter next 
+      else
+        false
+    | Head_2 (next, this_node_l)
+    | Node_2 (next, this_node_l) ->
+      if not_member (L this_node_l) s2 then
         iter next 
       else
         false
   in iter s1.elems
 
 (*An ordered integer set must be the argument.*)
-let rbs (v: 'a any) (s: int set) =
-  let rec iter = fun (the_set: int set) (v: int) ->
+let rbs (arg: int) (s: int set) =
+  let rec iter = fun (the_set: int set) (arg: int) ->
     try
-      let partitioned = partition the_set.elems ( (size the_set.elems) / 2 ) and set_is_1d: bool = typ the_set.elems in
-      let middle: 'a any = search (search partitioned 1) 0 and lhs: 'a list ref = search partitioned 0 and rhs: 'a list ref = search partitioned 1 in
-        match (v < middle), (v > middle) with
-        | true, false -> iter {elems=lhs} v
-        | false, true -> iter {elems=rhs} v
-        | false, false ->
-          match v, middle with
-          | V v, V middle_v ->
-            if v = middle_v then true
-          | L l, L middle_l ->
-            if is_identical l middle_l then true
-          | _, _ -> failwith "rbs: v and set not same dimension"
-        | _ -> if not_member v the_set then false else true
-    with exn -> if Printexc.to_string exn = "Failure(\"partition: invalid argument\")" then false else raise exn
-  in iter s v
+      begin let partitioned: 'a list ref = partition the_set.elems ( (size the_set.elems) / 2 ) in
+        match search partitioned 1, search partitioned 0 with
+          | L rhs, L lhs ->
+            let middle: int = search rhs 0 |> any_v in
+              begin match (arg < middle), (arg > middle) with
+              | true, false -> iter {elems=lhs} arg 
+              | false, true -> iter {elems=rhs} arg 
+              | false, false -> if size rhs = 0 then false else true
+              | _, _ -> failwith "rbs: match" end 
+          | L _, V _ | V _, L _ | V _, V _ -> failwith "rbs: invalid argument" end
+      with exn -> if Printexc.to_string exn = "Failure(\"partition: invalid argument\")" then false else raise exn
+  in iter s arg
 
 let rbs_t (i_arg: int) (s: ('a * int) set) =
   if s = {elems=null_node ()} then failwith "rbs_t: empty set"
@@ -162,14 +180,14 @@ let rbs_t (i_arg: int) (s: ('a * int) set) =
     let rec iter = fun (cur: ('a * int) set) (target_i: int) ->
       let cur_i = (size cur.elems) / 2 in
       let partitioned = partition cur.elems cur_i in
-      let middle: 'a any * int = search (search_2 partitioned 1) 0 and lhs = search_2 partitioned 0 and rhs = search_2 partitioned 1 in
-      let middle_v = fst middle and middle_i = snd middle in
-        match (target_i < middle_i), (target_i > middle_i) with
-        | true, false -> iter {elems=lhs} target_i 
-        | false, true -> iter {elems=rhs} target_i 
-        | false, false ->
-          match v, middle_v with
-          | V _, V _ -> if v = middle_v then V middle_v
-          | L _, L _ -> if is_identical v middle_v then L middle_v
-        | _, _ -> failwith "rbs_t: match" 
+      match search partitioned 0, search partitioned 1 with
+      | L lhs, L rhs ->
+        let middle: 'a * int  = search rhs 0 |> any_v in
+          begin match (i_arg > snd middle), (i_arg < snd middle) with (*`snd middle` = index of `middle`.*)
+          | true, false -> iter {elems=rhs} (snd middle) 
+          | false, true -> iter {elems=lhs} (snd middle) (*Next iteration, we will split the list at the new middle index we have just found*) 
+          | false, false ->
+            fst middle (*return*) 
+          | _, _ -> failwith "rbs_t: match" end
+      | L _, V _ | V _, L _ | V _, V _ -> failwith "rbs_t: match" 
     in iter s i_arg 
