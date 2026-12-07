@@ -290,7 +290,7 @@ let partition (head: 'a list ref) (i_arg: int) =
   if size head <= i_arg then failwith "partition: invalid argument";
   let first: 'a list ref = null_node () and second: 'a list ref = null_node () in
   let rec partition_unwrapped = fun ~(cur: 'a list ref) ~(i: int) ->
-    let next = cur |> getnext and cur_v = getv cur in
+    let next = cur |> getnext and cur_v: 'a any = getv cur in
       match next |> (!) with
       | Null ->
         if i >= i_arg then (second := (append cur_v second) |> (!));

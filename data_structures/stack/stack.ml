@@ -2,11 +2,11 @@ open List
 
 type 'a stack = {layers: 'a list ref}
 
-let new_stack v = {layers=new_stub v}
+let new_stack (v: 'a any) = {layers=new_stub v}
 
 let maxind stk = (size stk.layers) - 1
 
-let push v stk = {layers=append v stk.layers}
+let push (v: 'a any) stk = {layers=append v stk.layers}
 
 let pop stk = {layers=remove stk.layers (maxind stk)}
 

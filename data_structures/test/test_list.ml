@@ -4,14 +4,14 @@ open Set
 let test_append_1 () =
   Alcotest.(check bool) "Append" true begin
     try
-      null_node () |> append 1 |> getv = 1
+      null_node () |> append (V 1) |> getv |> any_v = 1
     with _ -> false
   end
 
 let test_size_1 () =
   Alcotest.(check int) "Size" 1 begin
     try
-      let list = new_stub 0 in ( 
+      let list = new_stub (V 0) in ( 
         size list
       )
     with _ -> -1 
@@ -29,8 +29,8 @@ let test_size_2 () =
 let test_append_2 () =
   Alcotest.(check int) "Append" 5 begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
         size list
       )
     with _ -> -1
@@ -39,9 +39,9 @@ let test_append_2 () =
 let test_search_1 () =
   Alcotest.(check int) "Search" 3 begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
-        (search list 3)
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
+        search list 3 |> any_v
       )
     with _ -> -1
   end
@@ -49,9 +49,9 @@ let test_search_1 () =
 let test_search_2 () =
   Alcotest.(check bool) "Search" false begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
-        if (search list 5) = 5 then true else false 
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
+        if (search list 5) |> any_v = 5 then true else false 
       )
     with _ -> false 
   end
@@ -59,9 +59,9 @@ let test_search_2 () =
 let test_search_3 () =
   Alcotest.(check bool) "Search" false begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
-        if (search list (-1)) = 5 then true else false 
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
+        if (search list (-1)) |> any_v = 5 then true else false
       )
     with _ -> false 
   end
@@ -69,10 +69,10 @@ let test_search_3 () =
 let test_insert_1 () =
   Alcotest.(check int) "Insert" 10 begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
-        list := insert (*ll*)list (*v*)10 (*index*)3 |> (!);
-        (search list 3)
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
+        list := insert list (*v*)(V 10) (*index*)3 |> (!);
+        (search list 3) |> any_v
       )
     with _ -> -1
   end
@@ -80,10 +80,10 @@ let test_insert_1 () =
 let test_insert_2 () =
   Alcotest.(check int) "Insert" 0 begin
     try
-      let list = new_stub 1 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [2;3;4];
-        list := insert list (*v**)0 (*index*)0 |> (!);
-        (search list 0)
+      let list = new_stub (V 1) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [2;3;4];
+        list := insert list (V 0) (*index*)0 |> (!);
+        (search list 0) |> any_v
       )
     with _ -> -1
   end
@@ -92,8 +92,8 @@ let test_insert_3 () =
   Alcotest.(check int) "Insert" 0 begin
     try
       let list = null_node () in (
-        list := insert list (*v**)0 (*index*)0 |> (!);
-        (search list 0)
+        list := insert list (V 0) (*index*)0 |> (!);
+        (search list 0) |> any_v
       )
     with _ -> -1
   end
@@ -101,10 +101,10 @@ let test_insert_3 () =
 let test_remove_1 () =
   Alcotest.(check int) "Remove" 4 begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
-        list := remove list 3 |> (!);
-        (search list 3)
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
+        list := remove list (*index*)3 |> (!);
+        (search list 3) |> any_v
       )
     with _ -> -1
   end
@@ -112,10 +112,10 @@ let test_remove_1 () =
 let test_remove_2 () =
   Alcotest.(check int) "Remove" 1 begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
         list := remove list 0 |> (!);
-        (search list 0)
+        (search list 0) |> any_v
       )
     with _ -> -1
   end
@@ -123,10 +123,10 @@ let test_remove_2 () =
 let test_remove_3 () =
   Alcotest.(check string) "Remove" "correct" begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
         list := remove list 10 |> (!);
-        if (search list 3) = 5 then "failure" else "failure"
+        if (search list 3) |> any_v = 5 then "failure" else "failure"
       )
     with _ -> "correct"
   end
@@ -134,10 +134,10 @@ let test_remove_3 () =
 let test_remove_4 () =
   Alcotest.(check string) "Remove" "correct" begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4];
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4];
         list := remove list 4 |> (!);
-        if (search list 3) = 3 then "correct" else "incorrect"
+        if (search list 3) |> any_v = 3 then "correct" else "incorrect"
       )
     with _ -> "failure" 
   end
@@ -145,9 +145,9 @@ let test_remove_4 () =
 let test_extend_1 () =
   Alcotest.(check int) "Extend" 9 begin
     try
-      let pair = (new_stub 0, new_stub 5) in (
-        Stdlib.List.iter (fun x -> (fst pair) := append x (fst pair) |> (!)) [1;2;3;4];
-        Stdlib.List.iter (fun x -> (snd pair) := append x (snd pair) |> (!)) [6;7;8];
+      let pair = (new_stub (V 0), new_stub (V 5)) in (
+        Stdlib.List.iter (fun x -> (fst pair) := append (V x) (fst pair) |> (!)) [1;2;3;4];
+        Stdlib.List.iter (fun x -> (snd pair) := append (V x) (snd pair) |> (!)) [6;7;8];
         let copy = extend (fst pair) (snd pair) in
           (size copy)
       )
@@ -157,11 +157,11 @@ let test_extend_1 () =
 let test_extend_2 () =
   Alcotest.(check int) "Extend" 7 begin
     try
-      let pair = (new_stub 0, new_stub 5) in (
-        Stdlib.List.iter (fun x -> (fst pair) := append x (fst pair) |> (!)) [1;2;3;4];
-        Stdlib.List.iter (fun x -> (snd pair) := append x (snd pair) |> (!)) [6;7;8];
+      let pair = (new_stub (V 0), new_stub (V 5)) in (
+        Stdlib.List.iter (fun x -> (fst pair) := append (V x) (fst pair) |> (!)) [1;2;3;4];
+        Stdlib.List.iter (fun x -> (snd pair) := append (V x) (snd pair) |> (!)) [6;7;8];
         let copy = extend (fst pair) (snd pair) in
-          (search copy 7)
+          (search copy 7) |> any_v
       )
     with _ -> -1
   end
@@ -169,10 +169,10 @@ let test_extend_2 () =
 let test_reverse_1 () =
   Alcotest.(check (list int)) "Reverse" [0; 9] begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4;5;6;7;8;9];
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4;5;6;7;8;9];
         let ret = reverse list in
-          [(search ret 9); (search ret 0)]
+          [(search ret 9 |> any_v); (search ret 0 |> any_v)]
       )
     with _ -> [-1] 
   end
@@ -180,10 +180,10 @@ let test_reverse_1 () =
 let test_reverse_2 () =
   Alcotest.(check (list int)) "Reverse" [0; 2] begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2];
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2];
         list := reverse list |> (!);
-        [(search list 2); (search list 0)]
+        [(search list 2) |> any_v; (search list 0 |> any_v)]
       )
     with _ -> [-1] 
   end
@@ -201,10 +201,10 @@ let test_reverse_3 () =
 let test_partition_1 () =
   Alcotest.(check string) "Partition" "correct" begin
     try
-      let list = new_stub 0 in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1;2;3;4;5];
-        let first: int stdlist = {elems=search (partition list 3) 0} |> to_list
-        and second: int stdlist = {elems=search (partition list 3) 1} |> to_list in begin
+      let list = new_stub (V 0) in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4;5];
+        let first: int stdlist = {elems=search (partition list 3) 0 |> any_l} |> to_list
+        and second: int stdlist = {elems=search (partition list 3) 1 |> any_l} |> to_list in begin
           if [[0;1;2];[3;4;5]] = [first;second] then "correct" else "incorrect" end
       )
     with exn -> "failure: " ^ (Printexc.to_string exn)
@@ -214,9 +214,9 @@ let test_partition_2 () =
   Alcotest.(check string) "Partition" "correct" begin
     try
       let list = null_node () in (
-        Stdlib.List.iter (fun x -> list := (append x list) |> (!)) [1];
-        let first: int stdlist = {elems=search_2 (partition list 0) 0} |> to_list
-        and second: int stdlist = {elems=search_2 (partition list 0) 1} |> to_list in
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1];
+        let first: int stdlist = {elems=search (partition list 0) 0 |> any_l} |> to_list
+        and second: int stdlist = {elems=search (partition list 0) 1 |> any_l} |> to_list in
           if [[];[1]] = [first;second] then "correct" else "incorrect"
       )
     with exn -> "failure: " ^ (Printexc.to_string exn)
@@ -226,7 +226,7 @@ let test_partition_3 () =
   Alcotest.(check string) "Partition" "correct" begin
     try
       let list = null_node () in (
-        let _ = {elems=search_2 (partition list 0) 0} |> to_list in
+        let _ = {elems=search (partition list 0) 0 |> any_l} |> to_list in
           "failure"
       )
     with exn -> if Printexc.to_string exn = "Failure(\"partition: invalid argument\")" then "correct" else "incorrect" 
