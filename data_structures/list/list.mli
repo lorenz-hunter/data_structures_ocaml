@@ -53,3 +53,5 @@ val extend : 'a list ref -> 'a list ref -> 'a list ref
 val reverse : 'a list ref -> 'a list ref 
 
 val partition : 'a list ref -> int -> 'a list ref 
+
+val iter : 'a list ref -> ('a list ref -> unit) -> unit

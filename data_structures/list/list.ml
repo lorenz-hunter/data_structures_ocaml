@@ -309,3 +309,13 @@ let partition (head: 'a list ref) (i_arg: int) =
       let _ = partition_unwrapped ~cur:head ~i:0 in (*mutate first, second*)
       null_node () |> append (L first) |> append (L second) (*return this*)
     end
+
+let rec iter (l: 'a list ref) (func: ('a list ref -> unit)) =
+  match l |> (!) with
+  | Head (next, cur)
+  | Node (next, cur) ->
+    func l;
+    iter next func 
+  | Head_2 (_, _)
+  | Node_2 (_, _) -> failwith "iter: does not take 2d lists"
+  | Null -> () (*return unit*) 

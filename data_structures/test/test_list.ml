@@ -232,6 +232,31 @@ let test_partition_3 () =
     with exn -> if Printexc.to_string exn = "Failure(\"partition: invalid argument\")" then "correct" else "incorrect" 
   end
 
+let test_iter_1 () =
+  Alcotest.(check string) "Iter" "correct" begin
+    let f = fun x ->
+      match x |> (!) with
+      | Null -> ()
+      | Head (next, v) -> x := Head (next, v+1)
+      | Node (next, v) -> x := Node (next, v+1)
+      | Head_2 (_, _) | Node_2 (_, _) -> failwith "test_iter_1: should not get here"
+    in try begin
+      let list = null_node () and template = [V 0;V 1;V 2;V 3;V 4] in begin
+        Stdlib.List.iter (fun x -> list := append x list |> (!)) template;
+        List.iter list f; (*add one to each elem*)
+        let rec unwrapped = fun l i -> begin (*Test if addition was correct*)
+          match l |> (!) with
+          | Null -> "correct"
+          | Head (next, v)
+          | Node (next, v) -> begin
+            if v - 1 != (Stdlib.List.nth template i |> any_v) then "incorrect" 
+            else unwrapped next (i+1)
+          end
+          | Head_2 (_, _) | Node_2 (_, _) -> failwith "test_iter_1: 2d list not allowed" end 
+        in unwrapped list 0 end
+      end with exn -> Printexc.to_string exn;
+  end
+
 let () =
   let open Alcotest in
   run "List" [
@@ -272,5 +297,8 @@ let () =
       test_case "List of 6" `Quick test_partition_1;
       test_case "List of 1" `Quick test_partition_2;
       test_case "Partition null node" `Quick test_partition_3;
+    ];
+    "iter", [
+      test_case "List of 5" `Quick test_iter_1;
     ]
   ]
