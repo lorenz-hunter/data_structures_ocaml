@@ -1,16 +1,31 @@
-open Set
+open List 
 
-type 'a node = {v: 'a; adj: 'a node set}
+type 'a selected = (*just like 'a list*)
+  | Null
+  | Head of 'a selected ref * 'a
+  | Node of 'a selected ref * 'a
 
-type 'a graph = {roots: 'a node set; selected: 'a node list ref} (*if disconnected graph, size root > 1. else size root = 1.*)
+type 'a graph =
+  | Null
+  | Head of ('a graph) list ref * ('a * int) * 'a selected
+  | Node of ('a graph) list ref * ('a * int) * 'a selected
 
-type 'a head = {points_to: 'a node}
+val getnode : 'a graph -> 'a graph
 
-val connect : 'a head -> 'a node -> 'a head
+val gettup : 'a graph -> 'a * int
 
-val disconnect : 'a head -> 'a node -> 'a head
+val getsel : 'a graph -> 'a selected
 
-val add_root : 'a graph -> 'a node -> 'a graph
+val connect : 'a graph -> 'a graph -> 'a graph 
 
-(*any functions can use 'selected' of a graph to determine which nodes to operate on.*)
+val disconnect : 'a graph -> 'a graph -> 'a graph 
 
+val size : 'a graph -> int
+
+val is_in : 'a graph -> 'a * int -> bool
+
+val traverse_to : 'a graph -> int -> 'a graph 
+
+val select : 'a graph -> 'a graph -> unit
+
+val is_selected_linear : 'a graph -> bool (*any functions can use 'selected' of a graph to determine which nodes to operate on.*)
