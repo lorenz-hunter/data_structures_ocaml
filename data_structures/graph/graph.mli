@@ -10,7 +10,7 @@ type 'a graph =
   | Head of ('a graph) list ref * ('a * int) * 'a selected
   | Node of ('a graph) list ref * ('a * int) * 'a selected
 
-val getnode : 'a graph -> 'a graph
+val getlist : 'a graph -> ('a graph) list ref
 
 val gettup : 'a graph -> 'a * int
 
