@@ -148,7 +148,7 @@ let exists (arg: 'a any) (head: 'a list ref) =
       match head |> getv, arg with
       | V head_v, V arg_v ->
         if arg_v = head_v then true
-        else exists_unwrapped (head |> getnext) 
+        else exists_unwrapped (head |> getnext) (*test case here*)
       | L head_v, L arg_v -> 
         if is_identical arg_v head_v then true
         else exists_unwrapped (head |> getnext) 

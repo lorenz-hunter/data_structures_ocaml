@@ -66,6 +66,41 @@ let test_search_3 () =
     with _ -> false 
   end
 
+let test_exists_1 () =
+  Alcotest.(check string) "Exists" "correct" begin
+    try
+      let list = null_node () in
+        if exists (V 1) list = false then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn
+  end
+
+let test_exists_2 () =
+  Alcotest.(check string) "Exists" "correct" begin
+    try
+      let list = null_node () in
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [0;1;2;3;4];
+        if exists (V 5) list = false then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn
+  end
+
+let test_exists_3 () =
+  Alcotest.(check string) "Exists" "correct" begin
+    try
+      let list = null_node () in
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [0;1;2;3;4];
+        if exists (V 2) list = true then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn
+  end
+
+let test_exists_4 () =
+  Alcotest.(check string) "Exists" "correct" begin
+    try
+      let list = null_node () in
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [0;1;2;3;4];
+        if exists (V 4) list = true then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn
+  end
+
 let test_insert_1 () =
   Alcotest.(check int) "Insert" 10 begin
     try
@@ -280,6 +315,12 @@ let () =
       test_case "Search middle index" `Quick test_search_1;
       test_case "Search end index" `Quick test_search_2;
       test_case "Search invalid index" `Quick test_search_3
+    ];
+    "exists", [
+      test_case "Nonexistent value, null list" `Quick test_exists_1;
+      test_case "Does not exist" `Quick test_exists_2;
+      test_case "Middle of list" `Quick test_exists_3;
+      test_case "End of list" `Quick test_exists_4;
     ];
     "insert", [
       test_case "Insert middle index" `Quick test_insert_1;
