@@ -319,3 +319,16 @@ let rec iter (l: 'a list ref) (func: ('a list ref -> unit)) =
   | Head_2 (_, _)
   | Node_2 (_, _) -> failwith "iter: does not take 2d lists"
   | Null -> () (*return unit*) 
+
+let rec index ?(acc:int=0) (l: 'a list ref) (v: 'a any)  =
+  match v with
+  | V arg_v -> begin
+    match l |> (!) with
+    | Head (next, cur_v)
+    | Node (next, cur_v) ->
+      if cur_v = arg_v then acc
+      else index next (V arg_v) ~acc:(acc+1)  
+    | Head_2 (_, _)
+    | Node_2 (_, _) -> failwith "index: argument is 2d"
+    | Null -> failwith "index: argument elem not in list" end
+  | L _ -> failwith "index: argument is 2d"

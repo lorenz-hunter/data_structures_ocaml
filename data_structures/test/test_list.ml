@@ -257,6 +257,14 @@ let test_iter_1 () =
       end with exn -> Printexc.to_string exn;
   end
 
+let test_index_1 () =
+  Alcotest.(check int) "Index" 2 begin
+    let list = null_node () and template = [V 0; V 1;V 2;V 3;V 4] in begin
+      Stdlib.List.iter (fun x -> list := append x list |> (!)) template;
+      index list (V 2)
+    end
+  end
+
 let () =
   let open Alcotest in
   run "List" [
@@ -300,5 +308,8 @@ let () =
     ];
     "iter", [
       test_case "List of 5" `Quick test_iter_1;
+    ];
+    "index", [
+      test_case "Search middle index" `Quick test_index_1;
     ]
   ]
