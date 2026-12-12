@@ -7,14 +7,14 @@ type 'a selected =
 
 type 'a graph =
   | Null_g
-  | Head_g of ('a graph) list ref * ('a * int) * 'a selected ref
-  | Node_g of ('a graph) list ref * ('a * int) * 'a selected ref
+  | Head_g of ('a graph ref) list ref * ('a * int) * 'a selected ref
+  | Node_g of ('a graph ref) list ref * ('a * int) * 'a selected ref
 
 val new_graph : 'a * int -> 'a graph ref 
 
 val new_node : 'a * int -> 'a graph ref
 
-val getlist : 'a graph ref -> ('a graph) list ref
+val getlist : 'a graph ref -> ('a graph ref) list ref
 
 val getpair : 'a graph ref -> 'a * int
 

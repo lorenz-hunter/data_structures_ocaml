@@ -6,7 +6,7 @@ let test_connect_1 () =
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) in
         g := connect g other_g;
-        if exists (V !other_g) (g |> getlist) then true else false
+        if exists (V other_g) (g |> getlist) then true else false
     with _ -> false
   end
 

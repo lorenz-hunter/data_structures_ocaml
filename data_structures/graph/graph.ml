@@ -7,8 +7,8 @@ type 'a selected =
 
 type 'a graph =
   | Null_g
-  | Head_g of ('a graph) list ref * ('a * int) * 'a selected ref
-  | Node_g of ('a graph) list ref * ('a * int) * 'a selected ref 
+  | Head_g of ('a graph ref) list ref * ('a * int) * 'a selected ref
+  | Node_g of ('a graph ref) list ref * ('a * int) * 'a selected ref 
 
 let new_graph (p: 'a * int) = Head_g (null_node (), p, ref Null_s) |> ref
 
@@ -36,22 +36,22 @@ let connect (n1: 'a graph ref) (n2: 'a graph ref) =
   match !n1 with
   | Null_g -> failwith "connect: null graph node"
   | Head_g (l, pair, sel) ->
-    Head_g (insert l (V !n2) 0, pair, sel) 
+    Head_g (insert l (V n2) 0, pair, sel) 
   | Node_g (l, pair, sel) ->
-    Node_g (insert l (V !n2) 0, pair, sel)
+    Node_g (insert l (V n2) 0, pair, sel)
 
 let disconnect (n1: 'a graph ref) (n2: 'a graph ref) =
   match !n1 with
   | Null_g -> failwith "disconnect: null graph node"
   | Head_g (l, pair, s) ->
-    if exists (V !n2) l then
-      let i = index l (V !n2) in
+    if exists (V n2) l then
+      let i = index l (V n2) in
       Head_g (remove l i, pair, s)
     else
       !n1
   | Node_g (l, pair, s) ->
-    if exists (V !n2) l then
-      let i = index l (V !n2) in
+    if exists (V n2) l then
+      let i = index l (V n2) in
       Node_g (remove l i, pair, s) 
     else
       !n1
@@ -67,7 +67,7 @@ let size g =
         match graph_list |> (!) with
         | Head (next, _)
         | Node (next, _) ->
-          let next_g = next |> getv |> any_v |> ref in
+          let next_g = next |> getv |> any_v in
             size_unwrapped ~memos:(append (V g) memos) next_g + 1 
         | Head_2 (_, _)
         | Node_2 (_, _) -> failwith "size: does not take 2d lists"
@@ -85,7 +85,7 @@ let traverse_to g i =
         match graph_list |> (!) with
         | Head (next, _)
         | Node (next, _) ->
-          let next_g = next |> getv |> any_v |> ref in
+          let next_g = next |> getv |> any_v in
             t_unwrapped next_g;
         | Head_2 (_, _)
         | Node_2 (_, _) -> failwith "traverse_to: does not take 2d lists"
@@ -119,7 +119,7 @@ let is_selected_linear g =
             match graph_list |> (!) with
             | Head (next, _)
             | Node (next, _) ->
-              let next_g = next |> getv |> any_v |> ref in
+              let next_g = next |> getv |> any_v in
                 if g |> getsel != ref Null_s then 
                   graph_s ~memos:(append (V g) memos) next_g + 1 
                 else
@@ -127,4 +127,4 @@ let is_selected_linear g =
             | Head_2 (_, _)
             | Node_2 (_, _) -> failwith "is_selected_linear: graph list was 2d"
             | Null -> 0 
-      in List.size sel = graph_s g (*size of selected = total # of selected nodes*)
+      in 1 (*List.size sel*) = graph_s g (*size of selected = total # of selected nodes*)
