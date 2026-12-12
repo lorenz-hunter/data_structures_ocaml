@@ -143,12 +143,12 @@ let exists (arg: 'a any) (head: 'a list ref) =
         exists_unwrapped next
     | Null -> false 
   in
-    if head = ref Null then false
+    if head = null_node () then false
     else
       match head |> getv, arg with
       | V head_v, V arg_v ->
         if arg_v = head_v then true
-        else exists_unwrapped (head |> getnext) (*test case here*)
+        else exists_unwrapped (head |> getnext)
       | L head_v, L arg_v -> 
         if is_identical arg_v head_v then true
         else exists_unwrapped (head |> getnext) 
@@ -192,11 +192,22 @@ let remove (head: 'a list ref) (index: int) =
   if index >= size head then failwith "remove: invalid index";
   match index with
   | 0 ->
-    let newnext = head |> getnext |> getnext and newv = head |> getnext |> getv in 
-      new_list newnext newv (*return 'a list ref*)
+    if size head > 2 then
+      let newnext = head |> getnext |> getnext and newv = head |> getnext |> getv in 
+        new_list newnext newv (*return 'a list ref*)
+    else if size head = 2 then
+      let newnext = head |> getnext and newv = head |> getnext |> getv in
+        new_list newnext newv (*return 'a list ref*)
+    else if size head = 1 then
+      null_node () (*return 'a list ref*)
+    else failwith "remove: cannot remove from empty list"
   | 1 ->
-    let nextnext = head |> getnext |> getnext and head_v = head |> getv in
-      new_list nextnext head_v (*return 'a list ref*)
+    if size head > 2 then 
+      let nextnext = head |> getnext |> getnext and head_v = head |> getv in
+        new_list nextnext head_v (*return 'a list ref*)
+    else if size head = 2 then
+      Head (ref Null, head |> getv |> any_v) |> ref
+    else failwith "remove: invalid index"
   | _ ->
     let rec remove_unwrapped = fun ~(cur: 'a list ref) ~(index: int) ->
       let next = cur |> getnext and nextnext = cur |> getnext |> getnext

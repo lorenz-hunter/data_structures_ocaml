@@ -101,6 +101,15 @@ let test_exists_4 () =
     with exn -> Printexc.to_string exn
   end
 
+let test_exists_5 () =
+  Alcotest.(check string) "Exists" "correct" begin
+    try
+      let list = null_node () in
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [0];
+        if exists (V 1) list = false then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn
+  end
+
 let test_insert_1 () =
   Alcotest.(check int) "Insert" 10 begin
     try
@@ -175,6 +184,27 @@ let test_remove_4 () =
         if (search list 3) |> any_v = 3 then "correct" else "incorrect"
       )
     with _ -> "failure" 
+  end
+
+let test_remove_5 () =
+  Alcotest.(check string) "Remove" "correct" begin
+    try
+      let list = new_stub (V 0) in (
+        list := remove list 0 |> (!);
+        if size list = 0 then "correct" else "incorrect"
+      )
+    with exn -> Printexc.to_string exn; 
+  end
+
+let test_remove_6 () =
+  Alcotest.(check string) "Remove" "correct" begin
+    try
+      let list = new_stub (V 0) in (
+        list := append (V 1) list |> (!);
+        list := remove list 0 |> (!);
+        if size list = 1 then "correct" else "incorrect"
+      )
+    with exn -> Printexc.to_string exn; 
   end
 
 let test_extend_1 () =
@@ -321,6 +351,7 @@ let () =
       test_case "Does not exist" `Quick test_exists_2;
       test_case "Middle of list" `Quick test_exists_3;
       test_case "End of list" `Quick test_exists_4;
+      test_case "Value not in list of 1" `Quick test_exists_5;
     ];
     "insert", [
       test_case "Insert middle index" `Quick test_insert_1;
@@ -332,6 +363,8 @@ let () =
       test_case "Remove first index" `Quick test_remove_2;
       test_case "Remove out-of-bounds" `Quick test_remove_3;
       test_case "Remove last index" `Quick test_remove_4;
+      test_case "remove 0, list of 1" `Quick test_remove_5;
+      test_case "remove 0, list of 2" `Quick test_remove_5;
     ];
     "extend", [
       test_case "Size test" `Quick test_extend_1;
