@@ -1,31 +1,33 @@
 open List 
 
-type 'a selected = (*just like 'a list*)
-  | Null
-  | Head of 'a selected ref * 'a
-  | Node of 'a selected ref * 'a
+type 'a selected =
+  | Null_s
+  | Head_s of 'a selected ref * 'a
+  | Node_s of 'a selected ref * 'a
 
 type 'a graph =
-  | Null
-  | Head of ('a graph) list ref * ('a * int) * 'a selected
-  | Node of ('a graph) list ref * ('a * int) * 'a selected
+  | Null_g
+  | Head_g of ('a graph) list ref * ('a * int) * 'a selected ref
+  | Node_g of ('a graph) list ref * ('a * int) * 'a selected ref
 
-val getlist : 'a graph -> ('a graph) list ref
+val new_graph : 'a * int -> 'a graph ref 
 
-val gettup : 'a graph -> 'a * int
+val new_node : 'a * int -> 'a graph ref
 
-val getsel : 'a graph -> 'a selected
+val getlist : 'a graph ref -> ('a graph) list ref
 
-val connect : 'a graph -> 'a graph -> 'a graph 
+val getpair : 'a graph ref -> 'a * int
 
-val disconnect : 'a graph -> 'a graph -> 'a graph 
+val getsel : 'a graph ref -> 'a selected ref
 
-val size : 'a graph -> int
+val connect : 'a graph ref -> 'a graph ref -> 'a graph 
 
-val is_in : 'a graph -> 'a * int -> bool
+val disconnect : 'a graph ref -> 'a graph ref -> 'a graph 
 
-val traverse_to : 'a graph -> int -> 'a graph 
+val size : 'a graph ref -> int
 
-val select : 'a graph -> 'a graph -> unit
+val traverse_to : 'a graph ref -> int -> 'a graph 
 
-val is_selected_linear : 'a graph -> bool (*any functions can use 'selected' of a graph to determine which nodes to operate on.*)
+val select : 'a graph ref -> unit
+
+val is_selected_linear : 'a graph ref -> bool (*any functions can use 'selected' of a graph to determine which nodes to operate on.*)
