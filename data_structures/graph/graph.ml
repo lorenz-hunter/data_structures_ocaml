@@ -44,7 +44,7 @@ let connect (origin: 'a graph ref) (target: 'a graph ref) =
     Node_g (insert l (V target) 0, pair, sel)
 
 let disconnect (origin: 'a graph ref) (target: 'a graph ref) =
-  match !n1 with
+  match !origin with
   | Null_g -> failwith "disconnect: null graph node"
   | Head_g (l, pair, s) ->
     if exists (V target) l then
