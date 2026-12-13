@@ -39,25 +39,25 @@ let connect (origin: 'a graph ref) (target: 'a graph ref) =
   match !origin with
   | Null_g -> failwith "connect: null graph node"
   | Head_g (l, pair, sel) ->
-    Head_g (insert l (V target) 0, pair, sel) 
+    Head_g (insert l (V target) 0, pair, sel)
   | Node_g (l, pair, sel) ->
     Node_g (insert l (V target) 0, pair, sel)
 
-let disconnect (n1: 'a graph ref) (n2: 'a graph ref) =
+let disconnect (origin: 'a graph ref) (target: 'a graph ref) =
   match !n1 with
   | Null_g -> failwith "disconnect: null graph node"
   | Head_g (l, pair, s) ->
-    if exists (V n2) l then
-      let i = index l (V n2) in
+    if exists (V target) l then
+      let i = index l (V target) in
       Head_g (remove l i, pair, s)
     else
-      !n1
+      !origin
   | Node_g (l, pair, s) ->
-    if exists (V n2) l then
-      let i = index l (V n2) in
+    if exists (V target) l then
+      let i = index l (V target) in
         Node_g (remove l i, pair, s)
     else
-      !n1
+      !origin
 
 let rec size = fun ?(memos=null_node ()) g ->
   let rec iter = fun gl ->
