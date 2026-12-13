@@ -1,4 +1,5 @@
 open List
+open Stack
 
 type 'a selected =
   | Null_s
@@ -32,13 +33,15 @@ let getsel g =
   | Head_g (_, _, cur)
   | Node_g (_, _, cur) -> cur 
 
-let connect (n1: 'a graph ref) (n2: 'a graph ref) =
-  match !n1 with
+(*The first argument must be the origin; the second must be the target.
+ The return value is the same as origin in all cases.*)
+let connect (origin: 'a graph ref) (target: 'a graph ref) =
+  match !origin with
   | Null_g -> failwith "connect: null graph node"
   | Head_g (l, pair, sel) ->
-    Head_g (insert l (V n2) 0, pair, sel) 
+    Head_g (insert l (V target) 0, pair, sel) 
   | Node_g (l, pair, sel) ->
-    Node_g (insert l (V n2) 0, pair, sel)
+    Node_g (insert l (V target) 0, pair, sel)
 
 let disconnect (n1: 'a graph ref) (n2: 'a graph ref) =
   match !n1 with
@@ -56,41 +59,39 @@ let disconnect (n1: 'a graph ref) (n2: 'a graph ref) =
     else
       !n1
 
-let size g =
-  let rec size_unwrapped = fun ?(memos=null_node ()) g ->
-    match !g with
-    | Null_g -> 0 
-    | Head_g (graph_list, _, _)
+let rec size = fun ?(memos=null_node ()) g ->
+  let rec iter = fun gl ->
+    match gl |> (!) with
+    | Head (next, cur_g)
+    | Node (next, cur_g) ->
+      iter next + size ~memos:(append (V g) memos) cur_g
+    | Head_2 (_, _)
+    | Node_2 (_, _) -> failwith "size: does not take 2d lists"
+    | Null -> 0 
+  in match !g with
+    | Null_g -> 0
+    | Head_g (graph_list, _, _) ->
+      iter graph_list + 1
     | Node_g (graph_list, _, _) ->
-      if exists (V g) memos then 0
-      else
-        match graph_list |> (!) with
-        | Head (next, _)
-        | Node (next, _) ->
-          let next_g = next |> getv |> any_v in
-            size_unwrapped ~memos:(append (V g) memos) next_g + 1 
-        | Head_2 (_, _)
-        | Node_2 (_, _) -> failwith "size: does not take 2d lists"
-        | Null -> 0 
-  in size_unwrapped g
+      if exists (V g) memos then 0 
+      else iter graph_list + 1
 
-let traverse_to g i =
-  let rec t_unwrapped = fun g ->
-    match !g with
+let rec traverse_to ?(memos=null_node ()) g i =
+  let rec iter = fun gl ret ->
+    match gl |> (!) with
+    | Head (next, cur_g)
+    | Node (next, cur_g) ->
+      if ret != Null_g then ret
+      else iter next (traverse_to ~memos:(append (V g) memos) cur_g i) 
+    | Head_2 (_, _)
+    | Node_2 (_, _) -> failwith "traverse_to: does not take 2d lists"
+    | Null -> failwith "traverse_to: target node not in graph" 
+  in match !g with
     | Null_g -> failwith "traverse_to: target node should not be null"
     | Head_g (graph_list, pair, _)
     | Node_g (graph_list, pair, _) ->
       if pair |> snd = i then !g
-      else
-        match graph_list |> (!) with
-        | Head (next, _)
-        | Node (next, _) ->
-          let next_g = next |> getv |> any_v in
-            t_unwrapped next_g;
-        | Head_2 (_, _)
-        | Node_2 (_, _) -> failwith "traverse_to: does not take 2d lists"
-        | Null -> failwith "traverse_to: target node should be in graph"
-  in t_unwrapped g
+      else iter graph_list Null_g
 
 let select g =
   match !g with

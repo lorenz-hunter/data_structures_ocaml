@@ -24,9 +24,9 @@ val connect : 'a graph ref -> 'a graph ref -> 'a graph
 
 val disconnect : 'a graph ref -> 'a graph ref -> 'a graph 
 
-val size : 'a graph ref -> int
+val size : ?memos:(('a graph ref) list ref) -> 'a graph ref -> int
 
-val traverse_to : 'a graph ref -> int -> 'a graph 
+val traverse_to : ?memos:'a graph ref List.list ref -> 'a graph ref -> int -> 'a graph 
 
 val select : 'a graph ref -> unit
 
