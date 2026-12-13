@@ -52,7 +52,7 @@ let disconnect (n1: 'a graph ref) (n2: 'a graph ref) =
   | Node_g (l, pair, s) ->
     if exists (V n2) l then
       let i = index l (V n2) in
-      Node_g (remove l i, pair, s) 
+        Node_g (remove l i, pair, s)
     else
       !n1
 
