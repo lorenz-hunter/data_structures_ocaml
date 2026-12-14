@@ -36,6 +36,19 @@ let test_append_2 () =
     with _ -> -1
   end
 
+let test_append_3 () =
+  Alcotest.(check int) "Append" 3 begin
+    try
+      let list = null_node () and first = null_node () and second = null_node () and third = null_node () in begin
+        Stdlib.List.iter (fun x -> first := (append (V x) first) |> (!)) [0;1;2];
+        Stdlib.List.iter (fun x -> second := (append (V x) second) |> (!)) [3;4;5];
+        Stdlib.List.iter (fun x -> third := (append (V x) third) |> (!)) [6;7;8];
+        Stdlib.List.iter (fun x -> list := (append (L x) list) |> (!)) [first;second;third];
+        size list
+      end
+    with _ -> -1
+  end
+
 let test_search_1 () =
   Alcotest.(check int) "Search" 3 begin
     try
@@ -110,6 +123,19 @@ let test_exists_5 () =
     with exn -> Printexc.to_string exn
   end
 
+let test_exists_6 () =
+  Alcotest.(check string) "Exists" "correct" begin
+    try
+      let list0 = null_node () and list1 = null_node () and list2 = null_node () and list3 = null_node () in begin 
+        Stdlib.List.iter (fun x -> list1 := (append (V x) list1) |> (!)) [1;2;3];
+        Stdlib.List.iter (fun x -> list2 := (append (V x) list2) |> (!)) [4;5;6];
+        Stdlib.List.iter (fun x -> list3 := (append (V x) list3) |> (!)) [7;8;9];
+        Stdlib.List.iter (fun x -> list0 := (append (L x) list0) |> (!)) [list1;list2;list3];
+        if exists (L list1) list0 && exists (L list2) list0 && exists (L list3) list0 then "correct" else "incorrect"
+      end
+    with exn -> Printexc.to_string exn 
+  end
+
 let test_insert_1 () =
   Alcotest.(check int) "Insert" 10 begin
     try
@@ -140,6 +166,17 @@ let test_insert_3 () =
         (search list 0) |> any_v
       )
     with _ -> -1
+  end
+
+let test_insert_4 () =
+  Alcotest.(check string) "Insert" "correct" begin
+    try
+      let list = null_node () in (
+        Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [0;1;2;3;4];
+        list := insert list (V 5) (*index*)5 |> (!);
+        if search list 5 |> any_v = 5 then "correct" else "incorrect" 
+      )
+    with exn -> Printexc.to_string exn 
   end
 
 let test_remove_1 () =
@@ -231,6 +268,42 @@ let test_extend_2 () =
     with _ -> -1
   end
 
+let test_extend_3 () =
+  Alcotest.(check string) "Extend" "correct" begin
+    try
+      let pair = (new_stub (V 0), new_stub (V 1)) in (
+        let copy = extend (fst pair) (snd pair) in
+          if search copy 0 |> any_v = 0 && search copy 1 |> any_v = 1 then "correct" else "incorrect"
+      )
+    with exn -> Printexc.to_string exn 
+  end
+
+let test_extend_4 () =
+  Alcotest.(check string) "Extend" "correct" begin
+    try
+      let pair = (new_stub (V 0), null_node ()) in (
+        let copy = extend (fst pair) (snd pair) and second_copy = extend (snd pair) (fst pair) in
+          if search copy 0 |> any_v = 0 && search second_copy 0 |> any_v = 0 then "correct" else "incorrect"
+      )
+    with exn -> Printexc.to_string exn 
+  end
+
+let test_extend_5 () =
+  Alcotest.(check string) "Extend" "correct" begin
+    try
+      let first = null_node () and second = null_node () and third = null_node () and fourth = null_node ()
+      and agg0 = null_node () and agg1 = null_node () in
+        Stdlib.List.iter (fun x -> first := (append (V x) first) |> (!)) [0;1;2;3];
+        Stdlib.List.iter (fun x -> second := (append (V x) second) |> (!)) [0;1;2;3];
+        Stdlib.List.iter (fun x -> third := (append (V x) third) |> (!)) [0;1;2;3];
+        Stdlib.List.iter (fun x -> fourth := (append (V x) fourth) |> (!)) [0;1;2;3];
+        Stdlib.List.iter (fun x -> agg0 := (append (L x) agg0) |> (!)) [first;second];
+        Stdlib.List.iter (fun x -> agg1 := (append (L x) agg1) |> (!)) [third;fourth];
+        let final: 'a list ref = extend agg0 agg1 in
+          if is_identical (search final 1 |> any_l) second && is_identical (search final 2 |> any_l) third then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
+  end
+
 let test_reverse_1 () =
   Alcotest.(check (list int)) "Reverse" [0; 9] begin
     try
@@ -261,6 +334,29 @@ let test_reverse_3 () =
         if size list = 0 then "correct" else "incorrect" 
       )
     with _ -> "failure" 
+  end
+
+let test_reverse_4 () =
+  Alcotest.(check string) "Reverse" "correct" begin
+    try
+      let list = null_node () in (
+        let first = null_node () and second = null_node () 
+        and third = null_node () and fourth = null_node () and fifth = null_node () in
+          Stdlib.List.iter (fun x -> first := (append (V x) first) |> (!)) [1;2;3];
+          Stdlib.List.iter (fun x -> second := (append (V x) second) |> (!)) [4;5;6];
+          Stdlib.List.iter (fun x -> third := (append (V x) third) |> (!)) [7;8;9];
+          Stdlib.List.iter (fun x -> fourth := (append (V x) fourth) |> (!)) [10;11;12];
+          Stdlib.List.iter (fun x -> fifth := (append (V x) fifth) |> (!)) [13;14;15];
+          list := list |> append (L first) |> append (L second) |> append (L third) |> append (L fourth) |> append (L fifth) |> (!);
+          let ret = reverse list in
+            if is_identical (search ret 0 |> any_l) fifth
+              && is_identical (search ret 1 |> any_l) fourth
+              && is_identical (search ret 2 |> any_l) third
+              && is_identical (search ret 3 |> any_l) second
+              && is_identical (search ret 4 |> any_l) first
+            then "correct" else "incorrect" 
+      )
+    with exn -> Printexc.to_string exn 
   end
 
 let test_partition_1 () =
@@ -297,6 +393,30 @@ let test_partition_3 () =
     with exn -> if Printexc.to_string exn = "Failure(\"partition: invalid argument\")" then "correct" else "incorrect" 
   end
 
+let test_partition_4 () =
+  Alcotest.(check string) "Partition" "correct" begin
+    try
+      let list = null_node () in begin
+        let first = null_node () and second = null_node () 
+        and third = null_node () and fourth = null_node () and fifth = null_node () in begin
+          Stdlib.List.iter (fun x -> first := (append (V x) first) |> (!)) [1;2;3];
+          Stdlib.List.iter (fun x -> second := (append (V x) second) |> (!)) [4;5;6];
+          Stdlib.List.iter (fun x -> third := (append (V x) third) |> (!)) [7;8;9];
+          Stdlib.List.iter (fun x -> fourth := (append (V x) fourth) |> (!)) [10;11;12];
+          Stdlib.List.iter (fun x -> fifth := (append (V x) fifth) |> (!)) [13;14;15];
+          list := list |> append (L first) |> append (L second) |> append (L third) |> append (L fourth) |> append (L fifth) |> (!);
+          let zero = search (partition list 2) 0 |> any_l and one = search (partition list 2) 1 |> any_l in
+            if is_identical (search zero 0 |> any_l) first
+              && is_identical (search zero 1 |> any_l) second
+              && is_identical (search one 0 |> any_l) third
+              && is_identical (search one 1 |> any_l) fourth
+              && is_identical (search one 2 |> any_l) fifth
+            then "correct" else "incorrect"
+        end
+      end
+    with exn -> "failure: " ^ (Printexc.to_string exn)
+  end
+
 let test_iter_1 () =
   Alcotest.(check string) "Iter" "correct" begin
     let f = fun x ->
@@ -330,12 +450,36 @@ let test_index_1 () =
     end
   end
 
+let test_index_2 () =
+  Alcotest.(check string) "Index" "correct" begin
+    try
+      let list = null_node () in begin
+        let first = null_node () and second = null_node () 
+        and third = null_node () and fourth = null_node () and fifth = null_node () in begin
+          Stdlib.List.iter (fun x -> first := (append (V x) first) |> (!)) [1;2;3];
+          Stdlib.List.iter (fun x -> second := (append (V x) second) |> (!)) [4;5;6];
+          Stdlib.List.iter (fun x -> third := (append (V x) third) |> (!)) [7;8;9];
+          Stdlib.List.iter (fun x -> fourth := (append (V x) fourth) |> (!)) [10;11;12];
+          Stdlib.List.iter (fun x -> fifth := (append (V x) fifth) |> (!)) [13;14;15];
+          list := list |> append (L first) |> append (L second) |> append (L third) |> append (L fourth) |> append (L fifth) |> (!);
+          if index list (L first) = 0
+            && index list (L second) = 1
+            && index list (L third) = 2
+            && index list (L fourth) = 3 
+            && index list (L fifth) = 4 
+          then "correct" else "incorrect"
+        end
+      end
+    with exn -> "failure: " ^ (Printexc.to_string exn)
+  end
+
 let () =
   let open Alcotest in
   run "List" [
     "append", [
       test_case "Append to null node" `Quick test_append_1;
-      test_case "Append to list" `Quick test_append_2
+      test_case "Append to non-empty list" `Quick test_append_2;
+      test_case "Append 3 lists" `Quick test_append_3;
     ];
     "size", [
       test_case "Size of stub" `Quick test_size_1;
@@ -352,11 +496,13 @@ let () =
       test_case "Middle of list" `Quick test_exists_3;
       test_case "End of list" `Quick test_exists_4;
       test_case "Value not in list of 1" `Quick test_exists_5;
+      test_case "List of lists" `Quick test_exists_6;
     ];
     "insert", [
       test_case "Insert middle index" `Quick test_insert_1;
       test_case "Insert first index" `Quick test_insert_2;
-      test_case "Insert to null node" `Quick test_insert_3
+      test_case "Insert to null node" `Quick test_insert_3;
+      test_case "Insert to last index" `Quick test_insert_4;
     ];
     "remove", [
       test_case "Remove middle index" `Quick test_remove_1;
@@ -367,23 +513,29 @@ let () =
       test_case "remove 0, list of 2" `Quick test_remove_5;
     ];
     "extend", [
-      test_case "Size test" `Quick test_extend_1;
-      test_case "Search test" `Quick test_extend_2;
+      test_case "Lists of 3 & 4" `Quick test_extend_1;
+      test_case "Lists of 3 & 4" `Quick test_extend_2;
+      test_case "Lists of 1" `Quick test_extend_3;
+      test_case "One list of 0" `Quick test_extend_4;
+      test_case "List of 2 lists" `Quick test_extend_5;
     ];
     "reverse", [
       test_case "Reverse list of 10" `Quick test_reverse_1;
       test_case "Reverse list of 2" `Quick test_reverse_2;
       test_case "Reverse null node" `Quick test_reverse_3;
+      test_case "Reverse list of lists" `Quick test_reverse_4;
     ];
     "partition", [
       test_case "List of 6" `Quick test_partition_1;
       test_case "List of 1" `Quick test_partition_2;
       test_case "Partition null node" `Quick test_partition_3;
+      test_case "List of 5 lists" `Quick test_partition_4;
     ];
     "iter", [
       test_case "List of 5" `Quick test_iter_1;
     ];
     "index", [
       test_case "Search middle index" `Quick test_index_1;
+      test_case "List of lists" `Quick test_index_2;
     ]
   ]

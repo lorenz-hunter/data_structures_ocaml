@@ -154,6 +154,7 @@ let exists (arg: 'a any) (head: 'a list ref) =
         else exists_unwrapped (head |> getnext) 
       | _, _ -> failwith "exists: comparing L _ to V _"
 
+(*After inserting, the argument value has the index you specify*)
 let insert (head: 'a list ref) (arg: 'a any) (index: int) = 
   if index < 0 then failwith "insert: invalid index";
   if head = null_node () then new_stub arg (*return a list*)
@@ -230,26 +231,26 @@ let remove (head: 'a list ref) (index: int) =
 let extend (head_one: 'a list ref) (head_two: 'a list ref) = 
   if head_one = null_node () then head_two
   else
-    let head_one_next = head_one |> getnext and head_two_next = head_two |> getnext
-    and head_one_v = head_one |> getv and head_two_v = head_two |> getv
+    let head_one_next : 'a list ref = head_one |> getnext and head_two_next : 'a list ref = head_two |> getnext
+    and head_one_v : 'a any = head_one |> getv and head_two_v : 'a any = head_two |> getv
     and head_one_is_1d: bool = typ head_one and head_two_is_1d: bool = typ head_two in
       if head_one_is_1d && not (head_two_is_1d) || not (head_one_is_1d) && head_two_is_1d then
         failwith "extend: list arguments do not have same dimension"
       else let rec extend_unwrapped = fun ~(cur: 'a list ref) ->
         match cur |> (!) with
         | Head (next, _)
-        | Node (next, _)
+        | Node (next, _) -> (*i.e. this list is one-dimensional*)
+          if next = ref Null then begin
+            next := Node (head_two_next, head_two_v |> any_v);
+            new_list head_one_next head_one_v; end
+          else extend_unwrapped ~cur:next
         | Head_2 (next, _)
-        | Node_2 (next, _) ->
-          extend_unwrapped ~cur:next
-        | Null ->
-          match head_two_v with
-          | V next_v ->
-            cur := Node (head_two_next, next_v);
-            new_list head_one_next head_one_v (*return 'a list ref*)
-          | L next_l ->
-            cur := Node_2 (head_two_next, next_l);
-            new_list head_one_next head_one_v (*return 'a list ref*)
+        | Node_2 (next, _) -> (*i.e. this list is two-dimensional*)
+          if next = ref Null then begin
+            next := Node_2 (head_two_next, head_two_v |> any_l);
+            new_list head_one_next head_one_v; end
+          else extend_unwrapped ~cur:next
+        | Null -> failwith "extend: cannot get here";
       in extend_unwrapped ~cur:head_one_next
 
 let reverse (head: 'a list ref) =
