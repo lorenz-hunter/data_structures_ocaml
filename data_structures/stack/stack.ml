@@ -2,6 +2,10 @@ open List
 
 type 'a stack = {layers: 'a list ref}
 
+let layers s = s.layers
+
+let empty_stack () = {layers=null_node ()}
+
 let new_stack (v: 'a any) = {layers=new_stub v}
 
 let maxind stk = (size stk.layers) - 1
