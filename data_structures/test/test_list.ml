@@ -1,6 +1,13 @@
 open List
 open Set
 
+(*helpers *)
+
+let construct slist =
+  let ret = null_node () in begin
+    Stdlib.List.iter (fun x -> ret := append (V x) ret |> (!)) slist;
+    ret end
+
 let test_append_1 () =
   Alcotest.(check bool) "Append" true begin
     try

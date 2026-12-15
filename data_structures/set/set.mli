@@ -4,6 +4,8 @@ type 'a set = {elems: 'a list ref}
 
 val new_set : 'a any -> 'a set
 
+val new_full : 'a list ref -> 'a set
+
 val to_list : 'a set -> 'a stdlist (*utility*)
 
 val member : 'a any -> 'a set -> bool 

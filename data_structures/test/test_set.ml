@@ -1,6 +1,18 @@
 open Set
 open List
 
+(*helpers*)
+
+let construct_v slist =
+  let ret = null_node () in begin
+    Stdlib.List.iter (fun x -> ret := append (V x) ret |> (!)) slist;
+    ret end
+
+let construct_l slist =
+  let ret = null_node () in begin
+    Stdlib.List.iter (fun x -> ret := append (L x) ret |> (!)) slist;
+    ret end
+
 let test_member_1 () =
   Alcotest.(check bool) "member" true begin
     try
@@ -123,6 +135,15 @@ let test_union_3 () =
           if to_list (union s1 s2) = to_list i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
+let test_union_4 () =
+  Alcotest.(check string) "union" "correct" begin
+    try
+      let first = construct_l [construct_v [1;2;3]; construct_v [4;5;6]; construct_v [7;8;9]] |> new_full
+      and second = construct_l [construct_v [7;8;9]; construct_v [10;11;12]; construct_v [13;14;15]] |> new_full
+      and both = construct_l [construct_v [1;2;3]; construct_v [4;5;6]; construct_v [7;8;9]; construct_v [10;11;12]; construct_v [13;14;15]] |> new_full in
+      if is_identical both.elems (union first second).elems then "correct" else "incorrect"
+    with exn -> "failure: " ^ (Printexc.to_string exn) end
+
 let test_intersection_1 () =
   Alcotest.(check string) "intersection" "correct" begin
     try
@@ -156,6 +177,15 @@ let test_intersection_3 () =
           if to_list (intersection s1 s2) = to_list i_set then "incorrect" else "correct"
     with exn -> Stdlib.raise exn end
 
+let test_intersection_4 () =
+  Alcotest.(check string) "union" "correct" begin
+    try
+      let first = construct_l [construct_v [1;2;3]; construct_v [4;5;6]; construct_v [7;8;9]] |> new_full
+      and second = construct_l [construct_v [7;8;9]; construct_v [10;11;12]; construct_v [13;14;15]] |> new_full in
+      if is_identical (construct_v [7;8;9]) (intersection first second).elems then "correct" else "incorrect"
+    with exn -> "failure: " ^ (Printexc.to_string exn) end
+
+
 let test_difference_1 () =
   Alcotest.(check string) "difference" "correct" begin
     try
@@ -167,6 +197,15 @@ let test_difference_1 () =
           if to_list (difference s1 s2) = to_list i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
+let test_difference_2 () =
+  Alcotest.(check string) "difference" "correct" begin
+    try
+      let set1 = construct_l [construct_v [1;2]; construct_v [3;4]; construct_v [5;6]] |> new_full
+      and set2 = construct_l [construct_v [3;4]; construct_v [5;6]; construct_v [7;8]] |> new_full
+      and answer = construct_v [1;2] |> new_full in
+      if is_identical (difference set1 set2).elems answer.elems then "correct" else "incorrect"
+    with exn -> Stdlib.raise exn end
+
 let test_sym_diff_1 () =
   Alcotest.(check string) "sym_diff" "correct" begin
     try
@@ -176,6 +215,24 @@ let test_sym_diff_1 () =
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [1;2;5;6];
         let s1 = {elems=l1} and s2 = {elems=l2} and i_set = {elems=intended} in 
           if to_list (sym_diff s1 s2) = to_list i_set then "correct" else "incorrect"
+    with exn -> Stdlib.raise exn end
+
+let test_sym_diff_2 () =
+  Alcotest.(check string) "sym_diff" "correct" begin
+    try
+      let set1 = construct_v [] |> new_full
+      and set2 = construct_v [0] |> new_full
+      and answer = construct_v [0] in
+      if is_identical (sym_diff set1 set2).elems answer then "correct" else "incorrect"
+    with exn -> Stdlib.raise exn end
+
+let test_sym_diff_3 () =
+  Alcotest.(check string) "sym_diff" "correct" begin
+    try
+      let set1 = construct_l [construct_v [1;2]; construct_v [3;4]; construct_v [5;6]; construct_v [7;8]; construct_v [9;10]] |> new_full
+      and set2 = construct_l [construct_v [5;6]; construct_v [7;8]; construct_v [9;10]; construct_v [11;12]; construct_v [13;14]] |> new_full
+      and answer = construct_l [construct_v [1;2]; construct_v [3;4]; construct_v [11;12]; construct_v [13;14]] in
+        if is_identical (sym_diff set1 set2).elems answer then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_is_subset_1 () =
@@ -198,6 +255,15 @@ let test_is_subset_2 () =
         let s1 = {elems=l1} and s2 = {elems=l2} in
           if is_subset s1 s2 then "incorrect" else "correct"
     with _ -> "failure"
+  end
+
+let test_is_subset_3 () =
+  Alcotest.(check string) "is_subset" "correct" begin
+    try
+      let set1 = construct_l [construct_v [1;2]; construct_v [3;4]; construct_v [5;6]] |> new_full
+      and set2 = construct_l [construct_v [1;2]] |> new_full in
+        if is_subset set2 set1 = true then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
   end
 
 let test_is_superset_1 () =
@@ -242,6 +308,15 @@ let test_is_disjoint_2 () =
         let s1 = {elems=l1} and s2 = {elems=l2} in
           if is_disjoint s1 s2 then "incorrect" else "correct"
     with _ -> "failure"
+  end
+
+let test_is_disjoint_3 () =
+  Alcotest.(check string) "is_disjoint" "correct" begin
+    try
+      let set1 = construct_l [construct_v [1;2]; construct_v [3;4]; construct_v [5;6]] |> new_full
+      and set2 = construct_l [construct_v [5;6]; construct_v [7;8]; construct_v [9;10]] |> new_full in
+        if is_disjoint set1 set2 = false then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
   end
 
 let test_rbs_1 () =
@@ -357,21 +432,27 @@ let () =
       test_case "lists with an intersection" `Quick test_union_1;
       test_case "empty lists" `Quick test_union_2;
       test_case "lists with no intersection" `Quick test_union_3;
+      test_case "sets of lists" `Quick test_union_4;
     ];
     "intersection", [
       test_case "intersection of size 2" `Quick test_intersection_1;
       test_case "intersection of empty lists" `Quick test_intersection_2;
-      test_case "lists of 1, no intersection" `Quick test_intersection_3
+      test_case "lists of 1, no intersection" `Quick test_intersection_3;
+      test_case "sets of lists" `Quick test_intersection_4;
     ];
     "difference", [
-      test_case "difference of 2" `Quick test_difference_1
+      test_case "difference of 2" `Quick test_difference_1;
+      test_case "sets of lists" `Quick test_difference_2
     ];
     "sym_diff", [
-      test_case "lists with an intersection" `Quick test_sym_diff_1
+      test_case "lists with an intersection" `Quick test_sym_diff_1;
+      test_case "one list of 0" `Quick test_sym_diff_2;
+      test_case "list of lists with intersection" `Quick test_sym_diff_3;
     ];
     "is_subset", [
       test_case "is a subset" `Quick test_is_subset_1;
       test_case "not a subset" `Quick test_is_subset_2;
+      test_case "list of lists" `Quick test_is_subset_3;
     ];
     "is_superset", [
       test_case "is a superset" `Quick test_is_superset_1;
@@ -380,6 +461,7 @@ let () =
     "is_disjoint", [
       test_case "disjoint sets" `Quick test_is_disjoint_1;
       test_case "non-disjoint sets" `Quick test_is_disjoint_2;
+      test_case "non-disjoint sets of lists" `Quick test_is_disjoint_3;
     ];
     "rbs", [
       test_case "list of 4" `Quick test_rbs_1;

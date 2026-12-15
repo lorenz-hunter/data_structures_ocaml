@@ -4,6 +4,8 @@ type 'a set = {elems: 'a list ref}
 
 let new_set elem = {elems=(new_stub elem)}
 
+let new_full l = {elems=l}
+
 let rec to_list set =
   let rec unpack (list_head: 'a list ref) ret =
     match list_head |> (!) with
