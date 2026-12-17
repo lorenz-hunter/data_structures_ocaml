@@ -154,8 +154,6 @@ let exists (arg: 'a any) (head: 'a list ref) =
         if (arg |> any_v) = head_v then true
         else exists_unwrapped next 
       | Head_2 (next, head_l) -> begin
-        Format.printf "typ head_l=%b\tsize head_l=%d\n" (typ head_l) (size head_l);
-        Format.printf "typ (arg |> any_l)=%b\tsize (arg |> any_l)=%d\n" (arg |> any_l |> typ) (arg |> any_l |> size);
         if is_identical (arg |> any_l) head_l then true
         else exists_unwrapped next end
       | _ -> failwith "exists: argument list was not a head"
@@ -351,7 +349,7 @@ let rec iter (l: 'a list ref) (func: ('a list ref -> unit)) =
   | Node_2 (_, _) -> failwith "iter: does not take 2d lists"
   | Null -> () (*return unit*) 
 
-let rec index ?(acc:int=0) (l: 'a list ref) (v: 'a any)  =
+let rec index ?(acc:int=0) (l: 'a list ref) (v: 'a any) =
   match v with
   | V arg_v -> begin
     match l |> (!) with

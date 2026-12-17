@@ -178,11 +178,11 @@ let test_intersection_3 () =
     with exn -> Stdlib.raise exn end
 
 let test_intersection_4 () =
-  Alcotest.(check string) "union" "correct" begin
+  Alcotest.(check string) "intersection" "correct" begin
     try
       let first = construct_l [construct_v [1;2;3]; construct_v [4;5;6]; construct_v [7;8;9]] |> new_full
       and second = construct_l [construct_v [7;8;9]; construct_v [10;11;12]; construct_v [13;14;15]] |> new_full in
-      if is_identical (construct_v [7;8;9]) (intersection first second).elems then "correct" else "incorrect"
+      if is_identical (construct_l [construct_v [7;8;9]]) (intersection first second).elems then "correct" else "incorrect"
     with exn -> "failure: " ^ (Printexc.to_string exn) end
 
 
@@ -202,7 +202,7 @@ let test_difference_2 () =
     try
       let set1 = construct_l [construct_v [1;2]; construct_v [3;4]; construct_v [5;6]] |> new_full
       and set2 = construct_l [construct_v [3;4]; construct_v [5;6]; construct_v [7;8]] |> new_full
-      and answer = construct_v [1;2] |> new_full in
+      and answer = construct_l [construct_v [1;2]] |> new_full in
       if is_identical (difference set1 set2).elems answer.elems then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
@@ -452,7 +452,7 @@ let () =
     "is_subset", [
       test_case "is a subset" `Quick test_is_subset_1;
       test_case "not a subset" `Quick test_is_subset_2;
-      test_case "list of lists" `Quick test_is_subset_3;
+      test_case "is list(s) a subset" `Quick test_is_subset_3;
     ];
     "is_superset", [
       test_case "is a superset" `Quick test_is_superset_1;
