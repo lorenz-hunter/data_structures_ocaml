@@ -13,16 +13,18 @@ let rec is_identical = fun (head_1: 'a list ref) (head_2: 'a list ref) ->
   let rec iter = fun cur_1 cur_2 ->
     match !cur_1, !cur_2 with
     | Null, Null -> true (*return bool*)
+    | Head (next_1, v1), Head (next_2, v2)
     | Node (next_1, v1), Node (next_2, v2) ->
       if v1 != v2 then false
       else 
-        iter next_1 next_2 
+        iter next_1 next_2
+    | Head_2 (next_1, l1), Head_2 (next_2, l2)
     | Node_2 (next_1, l1), Node_2 (next_2, l2) ->
       if not (is_identical l1 l2) then false
       else
-        iter next_1 next_2 
+        iter next_1 next_2
     | Null, _ | _, Null -> false
-    | _, _ -> failwith "is_identical: one argument is 1d, the other is 2d"
+    | _, _ -> failwith "is_identical: one arg is 1d, the other is 2d"
   in iter head_1 head_2
 
 let any_v v =
@@ -53,9 +55,11 @@ let getv (arg: 'a list ref) =
 
 (*Return true if arg is a 1d list, false otherwise*)
 let typ (arg: 'a list ref) =
-  match arg |> getv with
-  | V _ -> true 
-  | L _ -> false
+  if !arg = Null then failwith "typ: arg is null"
+  else
+    match arg |> getv with
+    | V _ -> true 
+    | L _ -> false
 
 let null_node () = ref Null
 
@@ -145,14 +149,16 @@ let exists (arg: 'a any) (head: 'a list ref) =
   in
     if head = null_node () then false
     else
-      match head |> getv, arg with
-      | V head_v, V arg_v ->
-        if arg_v = head_v then true
-        else exists_unwrapped (head |> getnext)
-      | L head_v, L arg_v -> 
-        if is_identical arg_v head_v then true
-        else exists_unwrapped (head |> getnext) 
-      | _, _ -> failwith "exists: comparing L _ to V _"
+      match !head with
+      | Head (next, head_v) ->
+        if (arg |> any_v) = head_v then true
+        else exists_unwrapped next 
+      | Head_2 (next, head_l) -> begin
+        Format.printf "typ head_l=%b\tsize head_l=%d\n" (typ head_l) (size head_l);
+        Format.printf "typ (arg |> any_l)=%b\tsize (arg |> any_l)=%d\n" (arg |> any_l |> typ) (arg |> any_l |> size);
+        if is_identical (arg |> any_l) head_l then true
+        else exists_unwrapped next end
+      | _ -> failwith "exists: argument list was not a head"
 
 (*After inserting, the argument value has the index you specify*)
 let insert (head: 'a list ref) (arg: 'a any) (index: int) = 
@@ -163,30 +169,36 @@ let insert (head: 'a list ref) (arg: 'a any) (index: int) =
       new_list cycle_preventer arg end (*return*)
   else
     let head_next: 'a list ref = head |> getnext and head_v: 'a any = head |> getv in
-    let rec insert_unwrapped = fun ~(cur: 'a list ref) ~(arg: 'a any) ~(index: int) ->
+    let rec insert_unwrapped = fun ~(cur: 'a list ref) ~(index: int) ->
       match cur |> (!) with
       | Head (next, _)
-      | Node (next, _) ->
-        if index = 2 then begin
-          match arg with
-          | V v -> begin
+      | Node (next, _) -> begin 
+        match arg with
+        | V v -> begin
+          if next = ref Null && index = 2 then begin (*append*)
+            next := Node (ref Null, arg |> any_v);
+            new_list head_next head_v end (*return*)
+          else if index = 2 then begin
             next := Node (next |> getnext, v);
             new_list head_next head_v end (*return*) 
-          | L _ -> failwith "insert: argument list is 1d, but arg is 'a list ref" end
-        else
-          insert_unwrapped ~cur:next ~index:(index-1) ~arg
+          else
+            insert_unwrapped ~cur:next ~index:(index-1) end
+        | L _ -> failwith "insert: argument list is 1d, but arg is 'a list ref" end
       | Head_2 (next, _)
-      | Node_2 (next, _) ->
-        if index = 2 then begin
-          match arg with
-          | V _ -> failwith "insert: argument list is 2d, bug arg is 'a"
-          | L l ->
+      | Node_2 (next, _) -> begin
+        match arg with
+        | V _ -> failwith "insert: argument list is 2d, bug arg is 'a"
+        | L l -> begin
+          if index = 2 && next = ref Null then begin (*append*)
+            next := Node_2 (ref Null, arg |> any_l);
+            new_list head_next head_v end (*return*)
+          else if index = 2 then begin
             next := Node_2 (next |> getnext, l);
             new_list head_next head_v end (*return*) 
-        else
-          insert_unwrapped ~cur:next ~index:(index-1) ~arg
+          else
+            insert_unwrapped ~cur:next ~index:(index-1) end end
       | Null -> failwith "insert: out of bounds";
-    in insert_unwrapped ~cur:head_next ~arg ~index
+    in insert_unwrapped ~cur:head_next ~index
 
 let remove (head: 'a list ref) (index: int) = 
   if index < 0 then failwith "remove: invalid index";
@@ -229,29 +241,36 @@ let remove (head: 'a list ref) (index: int) =
     in remove_unwrapped ~cur:head ~index
 
 let extend (head_one: 'a list ref) (head_two: 'a list ref) = 
-  if head_one = null_node () then head_two
-  else
-    let head_one_next : 'a list ref = head_one |> getnext and head_two_next : 'a list ref = head_two |> getnext
-    and head_one_v : 'a any = head_one |> getv and head_two_v : 'a any = head_two |> getv
-    and head_one_is_1d: bool = typ head_one and head_two_is_1d: bool = typ head_two in
-      if head_one_is_1d && not (head_two_is_1d) || not (head_one_is_1d) && head_two_is_1d then
-        failwith "extend: list arguments do not have same dimension"
-      else let rec extend_unwrapped = fun ~(cur: 'a list ref) ->
-        match cur |> (!) with
-        | Head (next, _)
-        | Node (next, _) -> (*i.e. this list is one-dimensional*)
-          if next = ref Null then begin
-            next := Node (head_two_next, head_two_v |> any_v);
-            new_list head_one_next head_one_v; end
-          else extend_unwrapped ~cur:next
-        | Head_2 (next, _)
-        | Node_2 (next, _) -> (*i.e. this list is two-dimensional*)
-          if next = ref Null then begin
-            next := Node_2 (head_two_next, head_two_v |> any_l);
-            new_list head_one_next head_one_v; end
-          else extend_unwrapped ~cur:next
-        | Null -> failwith "extend: cannot get here";
-      in extend_unwrapped ~cur:head_one_next
+  if head_one = null_node () then head_two (*head_one is empty*)
+  else if size head_one = 1 then (*case: head_one is a stub*)
+    match !head_two with
+    | Null -> head_one
+    | _ -> new_list (head_two) (head_one |> getv)
+  else (*recursive case*)
+    let rec extend_unwrapped = fun ~(cur: 'a list ref) ->
+      match cur |> (!) with
+      | Head (cur_next, _)
+      | Node (cur_next, _) -> begin (*i.e. this list is one-dimensional*)
+        match head_two |> (!) with 
+        | Null -> head_one
+        | Head (_, _) ->
+          if cur_next = null_node () then begin
+            cur_next := Node (head_two |> getnext, head_two |> getv |> any_v);
+            new_list (head_one |> getnext) (head_one |> getv); end
+          else extend_unwrapped ~cur:cur_next
+        | _ -> failwith "extend: list arguments may not have same dimension, or head_two is neither head nor null." end 
+      | Head_2 (cur_next, _)
+      | Node_2 (cur_next, _) -> begin (*i.e. this list is two-dimensional*)
+        match head_two |> (!) with
+        | Null -> head_one
+        | Head_2 (_, _) ->
+          if cur_next = null_node () then begin
+            cur_next := Node_2 (head_two |> getnext, head_two |> getv |> any_l);
+            new_list (head_one |> getnext) (head_one |> getv); end
+          else extend_unwrapped ~cur:cur_next
+        | _ -> failwith "extend: list arguments may not have same dimension, or head_two is neither head nor null." end
+      | Null -> failwith "extend: cur is null" 
+    in extend_unwrapped ~cur:head_one
 
 let reverse (head: 'a list ref) =
   let revd_list: 'a list ref = null_node () in (*=arbitrary, mean-nothing value.*) 
@@ -341,6 +360,14 @@ let rec index ?(acc:int=0) (l: 'a list ref) (v: 'a any)  =
       if cur_v = arg_v then acc
       else index next (V arg_v) ~acc:(acc+1)  
     | Head_2 (_, _)
-    | Node_2 (_, _) -> failwith "index: argument is 2d"
+    | Node_2 (_, _) -> failwith "index: `v` argument is 1d, `l` argument is 2d"
     | Null -> failwith "index: argument elem not in list" end
-  | L _ -> failwith "index: argument is 2d"
+  | L arg_l -> begin
+    match l |> (!) with
+    | Head (_, _)
+    | Node (_, _) -> failwith "index: `v` argument is 2d, `l` argument is 1d"
+    | Head_2 (next, cur_l)
+    | Node_2 (next, cur_l) -> 
+      if is_identical cur_l arg_l then acc
+      else index next (L arg_l) ~acc:(acc+1)  
+    | Null -> failwith "index: argument elem not in list" end

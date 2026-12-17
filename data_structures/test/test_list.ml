@@ -3,9 +3,14 @@ open Set
 
 (*helpers *)
 
-let construct slist =
+let construct_v slist =
   let ret = null_node () in begin
     Stdlib.List.iter (fun x -> ret := append (V x) ret |> (!)) slist;
+    ret end
+
+let construct_l list_of_lists =
+  let ret = null_node () in begin
+    Stdlib.List.iter (fun x -> ret := append (L x) ret |> (!)) list_of_lists;
     ret end
 
 let test_append_1 () =
@@ -133,14 +138,13 @@ let test_exists_5 () =
 let test_exists_6 () =
   Alcotest.(check string) "Exists" "correct" begin
     try
-      let list0 = null_node () and list1 = null_node () and list2 = null_node () and list3 = null_node () in begin 
-        Stdlib.List.iter (fun x -> list1 := (append (V x) list1) |> (!)) [1;2;3];
-        Stdlib.List.iter (fun x -> list2 := (append (V x) list2) |> (!)) [4;5;6];
-        Stdlib.List.iter (fun x -> list3 := (append (V x) list3) |> (!)) [7;8;9];
-        Stdlib.List.iter (fun x -> list0 := (append (L x) list0) |> (!)) [list1;list2;list3];
-        if exists (L list1) list0 && exists (L list2) list0 && exists (L list3) list0 then "correct" else "incorrect"
-      end
-    with exn -> Printexc.to_string exn 
+      let list0 = null_node ()
+      and list1 = construct_v [1;2;3]
+      and list2 = construct_v [4;5;6]
+      and list3 = construct_v [7;8;9] in begin
+        list0 := construct_l [list1;list2;list3] |> (!);
+        if exists (L list1) list0 && exists (L list2) list0 && exists (L list3) list0 then "correct" else "incorrect" end
+    with exn -> Printexc.to_string exn
   end
 
 let test_insert_1 () =
@@ -288,14 +292,22 @@ let test_extend_3 () =
 let test_extend_4 () =
   Alcotest.(check string) "Extend" "correct" begin
     try
-      let pair = (new_stub (V 0), null_node ()) in (
-        let copy = extend (fst pair) (snd pair) and second_copy = extend (snd pair) (fst pair) in
-          if search copy 0 |> any_v = 0 && search second_copy 0 |> any_v = 0 then "correct" else "incorrect"
-      )
+      let l1 = construct_v [] and l2 = construct_v [0;1;2;3;4] in
+        if search (extend l1 l2) 0 |> any_v = 0
+          && search (extend l1 l2) 4 |> any_v = 4 then "correct" else "incorrect"
     with exn -> Printexc.to_string exn 
   end
 
 let test_extend_5 () =
+  Alcotest.(check string) "Extend" "correct" begin
+    try
+      let l1 = construct_v [0;1;2;3;4] and l2 = construct_v [] in
+        if search (extend l1 l2) 0 |> any_v = 0
+          && search (extend l1 l2) 4 |> any_v = 4 then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
+  end
+
+let test_extend_6 () =
   Alcotest.(check string) "Extend" "correct" begin
     try
       let first = null_node () and second = null_node () and third = null_node () and fourth = null_node ()
@@ -460,22 +472,20 @@ let test_index_1 () =
 let test_index_2 () =
   Alcotest.(check string) "Index" "correct" begin
     try
-      let list = null_node () in begin
-        let first = null_node () and second = null_node () 
-        and third = null_node () and fourth = null_node () and fifth = null_node () in begin
-          Stdlib.List.iter (fun x -> first := (append (V x) first) |> (!)) [1;2;3];
-          Stdlib.List.iter (fun x -> second := (append (V x) second) |> (!)) [4;5;6];
-          Stdlib.List.iter (fun x -> third := (append (V x) third) |> (!)) [7;8;9];
-          Stdlib.List.iter (fun x -> fourth := (append (V x) fourth) |> (!)) [10;11;12];
-          Stdlib.List.iter (fun x -> fifth := (append (V x) fifth) |> (!)) [13;14;15];
-          list := list |> append (L first) |> append (L second) |> append (L third) |> append (L fourth) |> append (L fifth) |> (!);
-          if index list (L first) = 0
-            && index list (L second) = 1
-            && index list (L third) = 2
-            && index list (L fourth) = 3 
-            && index list (L fifth) = 4 
-          then "correct" else "incorrect"
-        end
+      let first = construct_v [1;2;3] and second = construct_v [4;5;6] and third = construct_v [7;8;9]
+      and fourth = construct_v [10;11;12] and fifth = construct_v [13;14;15] in begin
+        let list = null_node ()
+          |> append (L first)
+          |> append (L second) 
+          |> append (L third) 
+          |> append (L fourth) 
+          |> append (L fifth)
+        in if index list (L first) = 0
+          && index list (L second) = 1
+          && index list (L third) = 2
+          && index list (L fourth) = 3 
+          && index list (L fifth) = 4 
+        then "correct" else "incorrect"
       end
     with exn -> "failure: " ^ (Printexc.to_string exn)
   end
@@ -523,8 +533,9 @@ let () =
       test_case "Lists of 3 & 4" `Quick test_extend_1;
       test_case "Lists of 3 & 4" `Quick test_extend_2;
       test_case "Lists of 1" `Quick test_extend_3;
-      test_case "One list of 0" `Quick test_extend_4;
-      test_case "List of 2 lists" `Quick test_extend_5;
+      test_case "First list is empty" `Quick test_extend_4;
+      test_case "Second list is empty" `Quick test_extend_5;
+      test_case "List of 2 lists" `Quick test_extend_6;
     ];
     "reverse", [
       test_case "Reverse list of 10" `Quick test_reverse_1;
