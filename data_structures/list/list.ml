@@ -339,11 +339,11 @@ let partition (head: 'a list ref) (i_arg: int) =
       null_node () |> append (L first) |> append (L second) (*return this*)
     end
 
-let rec iter (l: 'a list ref) (func: ('a list ref -> unit)) =
+let rec iter (l: 'a list ref) (func: ('a -> unit)) =
   match l |> (!) with
   | Head (next, cur)
   | Node (next, cur) ->
-    func l;
+    func cur;
     iter next func 
   | Head_2 (_, _)
   | Node_2 (_, _) -> failwith "iter: does not take 2d lists"
