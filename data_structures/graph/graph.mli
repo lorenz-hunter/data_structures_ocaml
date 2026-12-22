@@ -1,5 +1,5 @@
 (*Graph is undirected and connected.*)
-open List 
+open Your_list 
 
 type 'a graph =
   | Null_g
@@ -24,8 +24,5 @@ val disconnect : 'a graph ref -> 'a graph ref -> unit (*this should be unit. cha
 
 val size : ?memos:(('a graph ref) list ref) -> 'a graph ref -> int
 
-val traverse_to : ?memos:'a graph ref List.list ref -> 'a graph ref -> int -> 'a graph
+val traverse_to : ?memos:('a graph ref) list ref -> 'a graph ref -> int -> 'a graph
 
-(*val select : 'a graph ref -> unit
-
-val is_selected_linear : 'a graph ref -> bool*) (*any functions can use 'selected' of a graph to determine which nodes to operate on.*)

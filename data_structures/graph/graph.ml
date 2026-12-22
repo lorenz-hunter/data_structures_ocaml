@@ -1,16 +1,16 @@
-open List
+open Your_list
 open Stack
 
 type 'a graph =
   | Null_g
-  | Head_g of ('a graph ref) list ref * ('a * int) * ('a graph ref * int)
-  | Node_g of ('a graph ref) list ref * ('a * int) * ('a graph ref * int) 
+  | Head_g of ('a graph ref) Your_list.list ref * ('a * int) * ('a graph ref * int)
+  | Node_g of ('a graph ref) Your_list.list ref * ('a * int) * ('a graph ref * int) 
 
 let none_selected = fun () -> (Null_g |> ref, -1)
 
-let new_graph (p: 'a * int) = Head_g (null_node (), p, none_selected ()) |> ref
+let new_graph (p: 'a * int) = Head_g (ref Null, p, none_selected ()) |> ref
 
-let new_node (p: 'a * int) = Node_g (null_node (), p, none_selected ()) |> ref
+let new_node (p: 'a * int) = Node_g (ref Null, p, none_selected ()) |> ref
 
 let getlist g =
   match !g with
@@ -73,7 +73,7 @@ let disconnect (origin: 'a graph ref) (target: 'a graph ref) =
       failwith "disconnect: no edge between args"
   | _, _ -> failwith "disconnect: incompatible types"
 
-let rec size = fun ?(memos=null_node ()) g ->
+let rec size = fun ?(memos=ref Null) g ->
   let rec iter = fun gl ->
     match gl |> (!) with
     | Head (next, cur_g)
@@ -90,7 +90,7 @@ let rec size = fun ?(memos=null_node ()) g ->
       if exists (V g) memos then 0 
       else iter graph_list + 1
 
-let rec traverse_to ?(memos=null_node ()) g i =
+let rec traverse_to ?(memos=ref Null) g i =
   let rec iter = fun gl ret ->
     match gl |> (!) with
     | Head (next, cur_g)
@@ -106,15 +106,3 @@ let rec traverse_to ?(memos=null_node ()) g i =
     | Node_g (graph_list, pair, _) ->
       if pair |> snd = i then !g
       else iter graph_list Null_g
-(*
-(*When you select two nodes, you create a `red edge` between them.*)
-let select origin target =
-  match origin |> (!) with
-  | Null_g -> failwith "select: origin is null"
-  | Head_g (adj, o_pair, s)
-  | Node_g (adj, o_pair, s) ->
-    if not (exists (V target) adj) then
-      failwith "select: target not in adj"
-    else
-      s := Node_s (target, o_pair)
-*)

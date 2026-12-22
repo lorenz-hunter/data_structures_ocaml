@@ -1,4 +1,4 @@
-open List
+open Your_list
 open Graph
 
 let construct_v slist =
@@ -10,6 +10,30 @@ let construct_l slist =
   let ret = null_node () in begin
     Stdlib.List.iter (fun x -> ret := append (L x) ret |> (!)) slist;
     ret end
+
+let test_eq_1 () =
+  Alcotest.(check string) "Graph" "correct" begin
+    try
+      let g1 = new_graph ('a', 0) and g2 = new_graph ('a', 0) in
+        if g1 = g2 then "correct" else "incorrec"
+    with exn -> Printexc.to_string exn 
+  end
+
+let test_eq_2 () =
+  Alcotest.(check string) "Graph" "correct" begin
+    try
+      let g1 = new_graph ('a', 0) and g2 = new_graph ('b', 0) in
+        if g1 != g2 then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
+  end
+
+let test_eq_3 () =
+  Alcotest.(check string) "Graph" "correct" begin
+    try
+      let g1 = new_graph ('a', 0) and g2 = new_node ('a', 0) in
+        if g1 != g2 then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
+  end
 
 let test_connect_1 () =
   Alcotest.(check string) "Graph" "correct" begin
@@ -88,7 +112,7 @@ let test_disconnect_4 () =
         new_node ('c', 2);
         new_node ('d', 3);
       ] and other_g = new_node ('e', 4) in begin
-        List.iter adjacencies (connect g) ;
+        Your_list.iter adjacencies (connect g) ;
         disconnect other_g g;
         "correct" end
     with exn -> Printexc.to_string exn 
@@ -102,7 +126,7 @@ let test_size_1 () =
         new_node ('b', 1);
         new_node ('c', 2);
         new_node ('d', 3);
-      ] in List.iter adjacencies (connect g); (*connect g to all adjacencies*)
+      ] in Your_list.iter adjacencies (connect g); (*connect g to all adjacencies*)
         size g 
     with _ -> -1
   end
@@ -255,6 +279,11 @@ let test_traverse_to_4 () =
 let () =
   let open Alcotest in
   run "Graph" [
+    "Equality", [
+      test_case "equality" `Quick test_eq_1;
+      test_case "equality" `Quick test_eq_2;
+      test_case "equality" `Quick test_eq_3;
+    ];
     "Connect", [
       test_case "Empty graph" `Quick test_connect_1;
       test_case "Non-empty graph" `Quick test_connect_2;
