@@ -1,8 +1,8 @@
 open Your_list
 
-type 'a stack = {layers: 'a list ref}
+type 'a stack = {layers: 'a sll ref}
 
-val layers : 'a stack -> 'a list ref
+val layers : 'a stack -> 'a sll ref
 
 val empty_stack : unit -> 'a stack
 

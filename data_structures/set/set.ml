@@ -1,19 +1,19 @@
-open Your_list 
+open Your_list
 
-type 'a set = {elems: 'a list ref}
+type 'a set = {elems: 'a sll ref}
 
 let new_set elem = {elems=(new_stub elem)}
 
 let new_full l = {elems=l}
 
-let rec to_list set =
-  let rec unpack (list_head: 'a list ref) ret =
-    match list_head |> (!) with
+let rec to_stdlist set =
+  let rec unpack (sll_head: 'a sll ref) ret =
+    match sll_head |> (!) with
     | Null -> ret
     | Head (cur_next, cur_v)
     | Node (cur_next, cur_v) ->
       unpack cur_next (ret @ [cur_v]);
-    | Head_2 (_, _) | Node_2 (_, _) -> failwith "to_list: argument is 2d"
+    | Head_2 (_, _) | Node_2 (_, _) -> failwith "to_sll: argument is 2d"
   in unpack set.elems []
 
 let member (elem: 'a any) (set: 'a set) =
@@ -27,7 +27,7 @@ let cardinality set =
 
 (*This only works for integer sets.*)
 let rec is_ordered = fun set ->
-  let rec is_ordered_unwrapped = fun ~(cur: 'a list ref) ~(prev: 'a list ref) ->
+  let rec is_ordered_unwrapped = fun ~(cur: 'a sll ref) ~(prev: 'a sll ref) ->
     match cur |> (!) with
     | Null -> true
     | Head (next, this_node_v)
@@ -53,7 +53,7 @@ let rec is_ordered = fun set ->
 
 (*Order is preserved. If s1 and s2 are ordered sets, union s1 s2 will be an ordered set.*)
 let union s1 s2 =
-  let rec iter = fun (cur: 'a list ref) (acc: 'a list ref) ->
+  let rec iter = fun (cur: 'a sll ref) (acc: 'a sll ref) ->
     match cur |> (!) with
     | Null ->
       let ret = acc |> reverse in 
@@ -74,7 +74,7 @@ let union s1 s2 =
 
 (*Order is preserved. If s1 and s2 are ordered sets, intersection s1 s2 will be an ordered set.*)
 let intersection (s1: 'a set) (s2: 'a set) =
-  let rec iter = fun ?(store: 'a list ref = null_node ()) (l: 'a list ref) (acc: 'a list ref)  ->
+  let rec iter = fun ?(store: 'a sll ref = null_node ()) (l: 'a sll ref) (acc: 'a sll ref)  ->
     match l |> (!) with
     | Null -> {elems=reverse acc}
     | Head (next, this_node_v)
@@ -95,7 +95,7 @@ let intersection (s1: 'a set) (s2: 'a set) =
 
 (*Find the elements which are only in set 1.*)
 let difference (s1: 'a set) (s2: 'a set) =
-  let rec iter = fun (e1: 'a list ref) (acc: 'a list ref) ->
+  let rec iter = fun (e1: 'a sll ref) (acc: 'a sll ref) ->
     match e1 |> (!) with
     | Null -> {elems=reverse acc}
     | Head (next, this_node_v)
@@ -120,7 +120,7 @@ let sym_diff (s1: 'a set) (s2: 'a set) =
 
 (*Check if s1 is a subset of s2.*)
 let is_subset s1 s2 =
-  let rec iter = fun (e1: 'a list ref) ->
+  let rec iter = fun (e1: 'a sll ref) ->
     match e1 |> (!) with
     | Null -> true
     | Head (next, this_node_v)
@@ -142,7 +142,7 @@ let is_superset s1 s2 =
   is_subset s2 s1
 
 let is_disjoint s1 s2 =
-  let rec iter = fun (e1: 'a list ref) ->
+  let rec iter = fun (e1: 'a sll ref) ->
     match e1 |> (!) with
     | Null -> true 
     | Head (next, this_node_v)
@@ -163,7 +163,7 @@ let is_disjoint s1 s2 =
 let rbs (arg: int) (s: int set) =
   let rec iter = fun (the_set: int set) (arg: int) ->
     try
-      begin let partitioned: 'a list ref = partition the_set.elems ( (size the_set.elems) / 2 ) in
+      begin let partitioned: 'a sll ref = partition the_set.elems ( (size the_set.elems) / 2 ) in
         match search partitioned 1, search partitioned 0 with
           | L rhs, L lhs ->
             let middle: int = search rhs 0 |> any_v in
@@ -187,7 +187,7 @@ let rbs_t (i_arg: int) (s: ('a * int) set) =
         let middle: 'a * int  = search rhs 0 |> any_v in
           begin match (i_arg > snd middle), (i_arg < snd middle) with (*`snd middle` = index of `middle`.*)
           | true, false -> iter {elems=rhs} (snd middle) 
-          | false, true -> iter {elems=lhs} (snd middle) (*Next iteration, we will split the list at the new middle index we have just found*) 
+          | false, true -> iter {elems=lhs} (snd middle) (*Next iteration, we will split the sll at the new middle index we have just found*) 
           | false, false ->
             fst middle (*return*) 
           | _, _ -> failwith "rbs_t: match" end

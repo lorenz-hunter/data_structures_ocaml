@@ -1,14 +1,14 @@
 open Your_list
 open Graph
 
-let construct_v slist =
+let construct_v ssll =
   let ret = null_node () in begin
-    Stdlib.List.iter (fun x -> ret := append (V x) ret |> (!)) slist;
+    Stdlib.List.iter (fun x -> ret := append (V x) ret |> (!)) ssll;
     ret end
 
-let construct_l slist =
+let construct_l ssll =
   let ret = null_node () in begin
-    Stdlib.List.iter (fun x -> ret := append (L x) ret |> (!)) slist;
+    Stdlib.List.iter (fun x -> ret := append (L x) ret |> (!)) ssll;
     ret end
 
 let test_eq_1 () =
@@ -40,7 +40,7 @@ let test_connect_1 () =
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) in begin
         connect g other_g;
-        if exists (V other_g) (g |> getlist) then "correct" else "correct" end
+        if is_adj other_g (g |> getsll) then "correct" else "correct" end
     with exn -> Printexc.to_string exn 
   end
 
@@ -50,7 +50,7 @@ let test_connect_2 () =
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) and third_g = new_node ('c', 2) in begin
         connect g other_g;
         connect other_g third_g;
-        if exists (V other_g) (g |> getlist) && exists (V third_g) (other_g |> getlist) then true else false end
+        if is_adj other_g (g |> getsll) && is_adj third_g (other_g |> getsll) then true else false end
     with _ -> false
   end
 
@@ -60,10 +60,10 @@ let test_connect_3 () =
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) and third_g = new_node ('c', 2) in begin
         connect other_g g;
         connect third_g other_g;
-        if exists (V other_g) (g |> getlist)
-          && exists (V g) (other_g |> getlist)
-          && exists (V other_g) (third_g |> getlist)
-          && exists (V third_g) (other_g |> getlist) then "correct" else "incorrect"  end
+        if is_adj other_g (g |> getsll)
+          && is_adj g (other_g |> getsll)
+          && is_adj other_g (third_g |> getsll)
+          && is_adj third_g (other_g |> getsll) then "correct" else "incorrect"  end
     with exn -> Printexc.to_string exn 
   end
 
@@ -74,7 +74,7 @@ let test_disconnect_1 () =
         connect g other_g;
         connect other_g third_g;
         disconnect other_g third_g;
-        if exists (V other_g) (g |> getlist) && not (exists (V third_g) (other_g |> getlist)) then "correct" else "incorrect" end
+        if is_adj other_g (g |> getsll) && not (is_adj third_g (other_g |> getsll)) then "correct" else "incorrect" end
     with exn -> Printexc.to_string exn 
   end
 
@@ -288,6 +288,7 @@ let () =
       test_case "Empty graph" `Quick test_connect_1;
       test_case "Non-empty graph" `Quick test_connect_2;
       test_case "reverse order" `Quick test_connect_3;
+      (*test_case "edge present in graph" `Quick test_connect_4;*) (*not ready yet*)
     ];
     "Disconnect", [
       test_case "non-empty graph" `Quick test_disconnect_1;

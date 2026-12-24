@@ -1,6 +1,6 @@
 open Your_list
 
-type 'a stack = {layers: 'a list ref}
+type 'a stack = {layers: 'a sll ref}
 
 let layers s = s.layers
 

@@ -1,54 +1,52 @@
 (*Singly linked.*)
 
-type 'a stdlist = 'a list
-
-type 'a list =
+type 'a sll =
   | Null
-  | Head of 'a list ref * 'a
-  | Node of 'a list ref * 'a
-  | Head_2 of 'a list ref * 'a list ref
-  | Node_2 of 'a list ref * 'a list ref 
+  | Head of 'a sll ref * 'a
+  | Node of 'a sll ref * 'a
+  | Head_2 of 'a sll ref * 'a sll ref
+  | Node_2 of 'a sll ref * 'a sll ref 
 
-type 'a any = V of 'a | L of 'a list ref
+type 'a any = V of 'a | L of 'a sll ref
 
-val is_identical : 'a list ref -> 'a list ref -> bool
+val is_identical : 'a sll ref -> 'a sll ref -> bool
 
 val any_v : 'a any -> 'a
 
-val any_l : 'a any -> 'a list ref
+val any_l : 'a any -> 'a sll ref
 
-val getnext : 'a list ref -> 'a list ref 
+val getnext : 'a sll ref -> 'a sll ref 
 
-val getv : 'a list ref -> 'a any
+val getv : 'a sll ref -> 'a any
 
-val typ : 'a list ref -> bool
+val typ : 'a sll ref -> bool
 
-val null_node : unit -> 'a list ref 
+val null_node : unit -> 'a sll ref 
 
-val new_stub : 'a any -> 'a list ref
+val new_stub : 'a any -> 'a sll ref
 
-val new_list : 'a list ref -> 'a any -> 'a list ref 
+val new_sll : 'a sll ref -> 'a any -> 'a sll ref 
 
-val new_node : 'a list ref -> 'a any -> 'a list ref 
+val new_node : 'a sll ref -> 'a any -> 'a sll ref 
 
-val append : 'a any -> 'a list ref -> 'a list ref 
+val append : 'a any -> 'a sll ref -> 'a sll ref 
 
-val size : 'a list ref -> int
+val size : 'a sll ref -> int
 
-val search : 'a list ref -> int -> 'a any
+val search : 'a sll ref -> int -> 'a any
 
-val exists : 'a any -> 'a list ref -> bool
+val exists : 'a any -> 'a sll ref -> bool
 
-val insert : 'a list ref -> 'a any -> int -> 'a list ref 
+val insert : 'a sll ref -> 'a any -> int -> 'a sll ref 
 
-val remove : 'a list ref -> int -> 'a list ref 
+val remove : 'a sll ref -> int -> 'a sll ref 
 
-val extend : 'a list ref -> 'a list ref -> 'a list ref 
+val extend : 'a sll ref -> 'a sll ref -> 'a sll ref 
 
-val reverse : 'a list ref -> 'a list ref 
+val reverse : 'a sll ref -> 'a sll ref 
 
-val partition : 'a list ref -> int -> 'a list ref 
+val partition : 'a sll ref -> int -> 'a sll ref 
 
-val iter : 'a list ref -> ('a -> unit) -> unit
+val iter : 'a sll ref -> ('a -> unit) -> unit
 
-val index : ?acc:int -> 'a list ref -> 'a any -> int
+val index : ?acc:int -> 'a sll ref -> 'a any -> int

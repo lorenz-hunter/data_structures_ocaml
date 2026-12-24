@@ -1,12 +1,12 @@
 open Your_list
 
-type 'a set = {elems: 'a list ref}
+type 'a set = {elems: 'a sll ref}
 
 val new_set : 'a any -> 'a set
 
-val new_full : 'a list ref -> 'a set
+val new_full : 'a sll ref -> 'a set
 
-val to_list : 'a set -> 'a stdlist (*utility*)
+val to_stdlist : 'a set -> 'a list (*utility*)
 
 val member : 'a any -> 'a set -> bool 
 

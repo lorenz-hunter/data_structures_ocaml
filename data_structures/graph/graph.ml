@@ -3,8 +3,8 @@ open Stack
 
 type 'a graph =
   | Null_g
-  | Head_g of ('a graph ref) Your_list.list ref * ('a * int) * ('a graph ref * int)
-  | Node_g of ('a graph ref) Your_list.list ref * ('a * int) * ('a graph ref * int) 
+  | Head_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref * int)
+  | Node_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref * int) 
 
 let none_selected = fun () -> (Null_g |> ref, -1)
 
@@ -12,7 +12,7 @@ let new_graph (p: 'a * int) = Head_g (ref Null, p, none_selected ()) |> ref
 
 let new_node (p: 'a * int) = Node_g (ref Null, p, none_selected ()) |> ref
 
-let getlist g =
+let getsll g =
   match !g with
   | Null_g -> failwith "getnode: null node"
   | Head_g (l, _, _)
@@ -30,13 +30,11 @@ let getsel g =
   | Head_g (_, _, stack)
   | Node_g (_, _, stack) -> stack
 
-(*The first argument must be the origin; the second must be the target.
-The return value is the same as origin in all cases.*)
 let connect (origin: 'a graph ref) (target: 'a graph ref) =
   match !origin, !target with
   | Null_g, Null_g -> failwith "connect: null graph node"
   | Head_g (ol, op, os), Node_g (tl, tp, ts) -> begin
-    target := Node_g (insert tl (V origin) 0, tp, ts);
+    target := Node_g (insert tl (V origin) 0, tp, ts); (*Hey. Whenever you insert, it produces a cycle.*)
     origin := Head_g (insert ol (V target) 0, op, os); end
   | Node_g (ol, op, os), Head_g (tl, tp, ts) -> begin
     target := Head_g (insert tl (V origin) 0, tp, ts);
@@ -46,31 +44,61 @@ let connect (origin: 'a graph ref) (target: 'a graph ref) =
     origin := Node_g (insert ol (V target) 0, op, os); end
   | _, _ -> failwith "connect: incompatible types"
 
+let rec is_adj (arg: 'a graph ref) (l: ('a graph ref) sll ref) =
+  match l |> (!) with
+  | Head (next, cur)
+  | Node (next, cur) ->
+    if (arg |> getpair) = (cur |> getpair) then true
+    else is_adj arg next;
+  | Null -> false
+  | _ -> failwith "is_adj: does not accept 2d lists"
+
+(*
+(*Check if a node exists in the graph. Returns bool.*)
+let rec exists_g ?memos:(ref Null) (arg: 'a graph ref) (cur_head: 'a graph ref) = 
+  match cur_head |> (!) with
+  | Head_g (graph_sll, pair, _) ->
+    if exists pair memos then (*don't traverse*)  
+    else (**)
+      let rec iter = fun l ->
+        match l |> (!) with
+        | Head (next, cur)
+        | Node (next, cur) -> (*each `cur` is 'a graph ref*)
+          if exists cur.pair memos then iter next (*if it is in memos, don't traverse to it.*)
+            (*if you can't traverse to anything, it is not in the graph (false)*)
+          else if cur.pair = arg.pair then true (*if you can traverse so something & something=arg, true*)
+          else exists_g ?memos:(append cur_head memos) arg cur (*if you can traverse to something & something !=arg, iterate*)
+        | Null -> false
+        | _ -> failwith "exists_g: the graph_sll is two-dimensional";
+      iter graph_sll; (*return*)
+  | Null_g -> failwith "exists_g: Head should not be null" 
+  | _ -> failwith "exists_g: One of the arguments is a node instead of a graph"
+*)
 
 let disconnect (origin: 'a graph ref) (target: 'a graph ref) =
   match !origin, !target with
   | Null_g, Null_g -> failwith "disconnect: null graph node"
   | Head_g (ol, op, os), Node_g (tl, tp, ts) ->
-    if exists (V target) ol && exists (V origin) tl then
-      let oi = index ol (V target) and ti = index tl (V origin) in begin
+    let oi = index ol (V target) and ti = index tl (V origin) in
+      if is_adj origin tl && is_adj target ol then begin (*if edge exists...*)
         origin := Head_g (remove ol oi, op, os);
         target := Node_g (remove tl ti, tp, ts); end
-    else
-      failwith "disconnect: no edge between args"
+      else
+        failwith "disconnect: edge not in graph"
   | Node_g (ol, op, os), Head_g (tl, tp, ts) ->
-    if exists (V target) ol && exists (V origin) tl then
-      let oi = index ol (V target) and ti = index tl (V origin) in begin
+    let oi = index ol (V target) and ti = index tl (V origin) in
+      if is_adj origin tl && is_adj target ol then begin (*if edge exists...*)
         origin := Node_g (remove ol oi, op, os);
         target := Head_g (remove tl ti, tp, ts); end
-    else
-      failwith "disconnect: no edge between args"
+      else
+        failwith "disconnect: edge not in graph"
   | Node_g (ol, op, os), Node_g (tl, tp, ts) ->
-    if exists (V target) ol && exists (V origin) tl then
-      let oi = index ol (V target) and ti = index tl (V origin) in begin
+    let oi = index ol (V target) and ti = index tl (V origin) in
+      if is_adj origin tl && is_adj target ol then begin (*if edge exists...*)
         origin := Node_g (remove ol oi, op, os);
         target := Node_g (remove tl ti, tp, ts); end
-    else
-      failwith "disconnect: no edge between args"
+      else
+        failwith "disconnect: edge not in graph"     
   | _, _ -> failwith "disconnect: incompatible types"
 
 let rec size = fun ?(memos=ref Null) g ->
@@ -80,15 +108,15 @@ let rec size = fun ?(memos=ref Null) g ->
     | Node (next, cur_g) ->
       iter next + size ~memos:(append (V g) memos) cur_g
     | Head_2 (_, _)
-    | Node_2 (_, _) -> failwith "size: does not take 2d lists"
+    | Node_2 (_, _) -> failwith "size: does not take 2d slls"
     | Null -> 0 
   in match !g with
     | Null_g -> 0
-    | Head_g (graph_list, _, _) ->
-      iter graph_list + 1
-    | Node_g (graph_list, _, _) ->
+    | Head_g (graph_sll, _, _) ->
+      iter graph_sll + 1
+    | Node_g (graph_sll, _, _) ->
       if exists (V g) memos then 0 
-      else iter graph_list + 1
+      else iter graph_sll + 1
 
 let rec traverse_to ?(memos=ref Null) g i =
   let rec iter = fun gl ret ->
@@ -98,11 +126,11 @@ let rec traverse_to ?(memos=ref Null) g i =
       if ret != Null_g then ret
       else iter next (traverse_to ~memos:(append (V g) memos) cur_g i) 
     | Head_2 (_, _)
-    | Node_2 (_, _) -> failwith "traverse_to: does not take 2d lists"
+    | Node_2 (_, _) -> failwith "traverse_to: does not take 2d slls"
     | Null -> failwith "traverse_to: target node not in graph" 
   in match !g with
     | Null_g -> failwith "traverse_to: target node should not be null"
-    | Head_g (graph_list, pair, _)
-    | Node_g (graph_list, pair, _) ->
+    | Head_g (graph_sll, pair, _)
+    | Node_g (graph_sll, pair, _) ->
       if pair |> snd = i then !g
-      else iter graph_list Null_g
+      else iter graph_sll Null_g
