@@ -53,47 +53,34 @@ let rec is_adj (arg: 'a graph ref) (l: ('a graph ref) sll ref) =
   | Null -> false
   | _ -> failwith "is_adj: does not accept 2d lists"
 
-(*
-(*Check if a node exists in the graph. Returns bool.*)
-let rec exists_g ?memos:(ref Null) (arg: 'a graph ref) (cur_head: 'a graph ref) = 
-  match cur_head |> (!) with
-  | Head_g (graph_sll, pair, _) ->
-    if exists pair memos then (*don't traverse*)  
-    else (**)
-      let rec iter = fun l ->
-        match l |> (!) with
-        | Head (next, cur)
-        | Node (next, cur) -> (*each `cur` is 'a graph ref*)
-          if exists cur.pair memos then iter next (*if it is in memos, don't traverse to it.*)
-            (*if you can't traverse to anything, it is not in the graph (false)*)
-          else if cur.pair = arg.pair then true (*if you can traverse so something & something=arg, true*)
-          else exists_g ?memos:(append cur_head memos) arg cur (*if you can traverse to something & something !=arg, iterate*)
-        | Null -> false
-        | _ -> failwith "exists_g: the graph_sll is two-dimensional";
-      iter graph_sll; (*return*)
-  | Null_g -> failwith "exists_g: Head should not be null" 
-  | _ -> failwith "exists_g: One of the arguments is a node instead of a graph"
-*)
+let rec index_g ?(acc=0) (l: ('a graph ref) sll ref) (arg: 'a graph ref) =
+  match l |> (!) with
+  | Head (next, cur)
+  | Node (next, cur) ->
+    if (arg |> getpair) = (cur |> getpair) then acc
+    else index_g ~acc:(acc+1) next arg;
+  | Null -> failwith "index_g: arg not in list"
+  | _ -> failwith "index_g: does not accept 2d lists"
 
 let disconnect (origin: 'a graph ref) (target: 'a graph ref) =
   match !origin, !target with
   | Null_g, Null_g -> failwith "disconnect: null graph node"
   | Head_g (ol, op, os), Node_g (tl, tp, ts) ->
-    let oi = index ol (V target) and ti = index tl (V origin) in
+    let oi = index_g ol target and ti = index_g tl origin in
       if is_adj origin tl && is_adj target ol then begin (*if edge exists...*)
         origin := Head_g (remove ol oi, op, os);
         target := Node_g (remove tl ti, tp, ts); end
       else
         failwith "disconnect: edge not in graph"
   | Node_g (ol, op, os), Head_g (tl, tp, ts) ->
-    let oi = index ol (V target) and ti = index tl (V origin) in
+    let oi = index_g ol target and ti = index_g tl origin in
       if is_adj origin tl && is_adj target ol then begin (*if edge exists...*)
         origin := Node_g (remove ol oi, op, os);
         target := Head_g (remove tl ti, tp, ts); end
       else
         failwith "disconnect: edge not in graph"
   | Node_g (ol, op, os), Node_g (tl, tp, ts) ->
-    let oi = index ol (V target) and ti = index tl (V origin) in
+    let oi = index_g ol target and ti = index_g tl origin in
       if is_adj origin tl && is_adj target ol then begin (*if edge exists...*)
         origin := Node_g (remove ol oi, op, os);
         target := Node_g (remove tl ti, tp, ts); end
@@ -134,3 +121,25 @@ let rec traverse_to ?(memos=ref Null) g i =
     | Node_g (graph_sll, pair, _) ->
       if pair |> snd = i then !g
       else iter graph_sll Null_g
+
+(*
+(*Check if a node exists in the graph. Returns bool.*)
+let rec exists_g ?memos:(ref Null) (arg: 'a graph ref) (cur_head: 'a graph ref) = 
+  match cur_head |> (!) with
+  | Head_g (graph_sll, pair, _) ->
+    if exists pair memos then (*don't traverse*)  
+    else (**)
+      let rec iter = fun l ->
+        match l |> (!) with
+        | Head (next, cur)
+        | Node (next, cur) -> (*each `cur` is 'a graph ref*)
+          if exists cur.pair memos then iter next (*if it is in memos, don't traverse to it.*)
+            (*if you can't traverse to anything, it is not in the graph (false)*)
+          else if cur.pair = arg.pair then true (*if you can traverse so something & something=arg, true*)
+          else exists_g ?memos:(append cur_head memos) arg cur (*if you can traverse to something & something !=arg, iterate*)
+        | Null -> false
+        | _ -> failwith "exists_g: the graph_sll is two-dimensional";
+      iter graph_sll; (*return*)
+  | Null_g -> failwith "exists_g: Head should not be null" 
+  | _ -> failwith "exists_g: One of the arguments is a node instead of a graph"
+*)

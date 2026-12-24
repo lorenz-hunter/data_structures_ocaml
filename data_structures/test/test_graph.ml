@@ -95,27 +95,28 @@ let test_disconnect_3 () =
         connect first_head first_node;
         connect second_head second_node;
         disconnect first_head first_node;
-        disconnect second_node first_head;
-        if size first_head = 0
-          && size second_head = 0
-          && size first_node = 0
-          && size second_head = 0 then "correct" else "incorrect" end
+        disconnect second_node second_head;
+        if first_head |> getsll |> Your_list.size = 0
+          && first_node |> getsll |> Your_list.size = 0
+          && second_head |> getsll |> Your_list.size = 0
+          && second_node |> getsll |> Your_list.size = 0
+        then "correct" else "incorrect" end
     with exn -> Printexc.to_string exn 
   end
 
 let test_disconnect_4 () =
   Alcotest.(check string) "Graph" "correct" begin
      try
-      let g = ref Null_g and adjacencies = construct_v [
-        new_node ('a', 0);
+      let g = new_graph ('a', 0) and adjacencies = construct_v [
         new_node ('b', 1);
         new_node ('c', 2);
         new_node ('d', 3);
-      ] and other_g = new_node ('e', 4) in begin
+        new_node ('e', 4);
+      ] and other_g = new_node ('f', 5) in begin
         Your_list.iter adjacencies (connect g) ;
         disconnect other_g g;
-        "correct" end
-    with exn -> Printexc.to_string exn 
+        "incorrect" end
+    with exn -> "correct" 
   end
 
 let test_size_1 () =
@@ -285,13 +286,14 @@ let () =
       test_case "equality" `Quick test_eq_3;
     ];
     "Connect", [
-      test_case "Empty graph" `Quick test_connect_1;
+      test_case "Connect to head" `Quick test_connect_1;
+      (*test_case "Connect to null" `Quick test_connect_2;*)
       test_case "Non-empty graph" `Quick test_connect_2;
       test_case "reverse order" `Quick test_connect_3;
       (*test_case "edge present in graph" `Quick test_connect_4;*) (*not ready yet*)
     ];
     "Disconnect", [
-      test_case "non-empty graph" `Quick test_disconnect_1;
+      test_case "Disconnect from head" `Quick test_disconnect_1;
       test_case "empty graph" `Quick test_disconnect_2;
       test_case "reverse order" `Quick test_disconnect_3;
       test_case "argument not an adjacency" `Quick test_disconnect_4;
