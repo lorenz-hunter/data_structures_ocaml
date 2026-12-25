@@ -40,7 +40,7 @@ let test_connect_1 () =
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) in begin
         connect g other_g;
-        if is_adj other_g (g |> getsll) then "correct" else "correct" end
+        if is_in other_g (g |> getsll) then "correct" else "correct" end
     with exn -> Printexc.to_string exn 
   end
 
@@ -50,7 +50,7 @@ let test_connect_2 () =
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) and third_g = new_node ('c', 2) in begin
         connect g other_g;
         connect other_g third_g;
-        if is_adj other_g (g |> getsll) && is_adj third_g (other_g |> getsll) then true else false end
+        if is_in other_g (g |> getsll) && is_in third_g (other_g |> getsll) then true else false end
     with _ -> false
   end
 
@@ -60,10 +60,10 @@ let test_connect_3 () =
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) and third_g = new_node ('c', 2) in begin
         connect other_g g;
         connect third_g other_g;
-        if is_adj other_g (g |> getsll)
-          && is_adj g (other_g |> getsll)
-          && is_adj other_g (third_g |> getsll)
-          && is_adj third_g (other_g |> getsll) then "correct" else "incorrect"  end
+        if is_in other_g (g |> getsll)
+          && is_in g (other_g |> getsll)
+          && is_in other_g (third_g |> getsll)
+          && is_in third_g (other_g |> getsll) then "correct" else "incorrect"  end
     with exn -> Printexc.to_string exn 
   end
 
@@ -74,7 +74,7 @@ let test_disconnect_1 () =
         connect g other_g;
         connect other_g third_g;
         disconnect other_g third_g;
-        if is_adj other_g (g |> getsll) && not (is_adj third_g (other_g |> getsll)) then "correct" else "incorrect" end
+        if is_in other_g (g |> getsll) && not (is_in third_g (other_g |> getsll)) then "correct" else "incorrect" end
     with exn -> Printexc.to_string exn 
   end
 
@@ -120,7 +120,7 @@ let test_disconnect_4 () =
   end
 
 let test_size_1 () =
-  Alcotest.(check int) "Graph" 5 begin
+  Alcotest.(check string) "Graph" "correct" begin
     try
       let g = new_node ('e', 4) and adjacencies = construct_v [
         new_node ('a', 0);
@@ -128,8 +128,8 @@ let test_size_1 () =
         new_node ('c', 2);
         new_node ('d', 3);
       ] in Your_list.iter adjacencies (connect g); (*connect g to all adjacencies*)
-        size g 
-    with _ -> -1
+        if size g = 5 then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
   end
 
 let test_size_2 () =
@@ -177,7 +177,7 @@ let test_size_3 () =
 let test_size_4 () =
   Alcotest.(check string) "adjacencies have degree > 1, cycles present" "correct" begin
     try
-      let g = new_node ('a', 0) and g1 = new_node ('b', 1)
+      let g = new_graph ('a', 0) and g1 = new_node ('b', 1)
       and g2 = new_node ('c', 2) and g3 = new_node ('d', 3)
       and g4 = new_node ('e', 4) and g5 = new_node ('f', 5)
       and g6 = new_node ('g', 6) and g7 = new_node ('h', 7)
@@ -196,29 +196,30 @@ let test_size_4 () =
         connect g8 g9;
         connect g9 g10;
         connect g10 g1;
+        Format.printf "size g = %d\n" (size g);
         if size g = 11 then "correct" else "incorrect"
       end
     with exn -> Printexc.to_string exn; 
   end
 
 let test_traverse_to_1 () =
-  Alcotest.(check char) "Graph" 'b' begin
+  Alcotest.(check string) "Graph" "correct" begin
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) in begin
         connect other_g g;
         g := traverse_to g 1;
-        g |> getpair |> fst; end
-    with _ -> 'f' 
+        if g |> getpair |> fst = 'b' then "correct" else "incorerect"; end
+    with exn -> Printexc.to_string exn 
   end
 
 let test_traverse_to_2 () =
-  Alcotest.(check char) "adjacencies have degree > 1, no branching" 'b' begin
+  Alcotest.(check string) "adjacencies have degree > 1, no branching" "correct" begin
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) in begin
         connect other_g g;
         g := traverse_to g 1;
-        g |> getpair |> fst; end
-    with _ -> 'f' 
+        if g |> getpair |> fst = 'b' then "correct" else "incorrect"; end
+    with exn -> Printexc.to_string exn 
   end
 
 let test_traverse_to_3 () =
@@ -290,7 +291,7 @@ let () =
       (*test_case "Connect to null" `Quick test_connect_2;*)
       test_case "Non-empty graph" `Quick test_connect_2;
       test_case "reverse order" `Quick test_connect_3;
-      (*test_case "edge present in graph" `Quick test_connect_4;*) (*not ready yet*)
+      (*test_case "edge present in graph" `Quick test_connect_4;*)
     ];
     "Disconnect", [
       test_case "Disconnect from head" `Quick test_disconnect_1;
@@ -303,6 +304,7 @@ let () =
       test_case "adjacencies have degree > 1, no branching" `Quick test_size_2;
       test_case "adjacencies have degree > 1, branching present" `Quick test_size_3;
       test_case "adjacencies have degree > 1, cycles present" `Quick test_size_4;
+      (*test_case "head not in graph" `Quick test_size_5;*) (*Graph has to have a head in it for size to work.*)
     ];
     "Traversal", [
       test_case "adjacencies have degree = 1" `Quick test_traverse_to_1;

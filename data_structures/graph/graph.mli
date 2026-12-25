@@ -20,7 +20,7 @@ val getsel : 'a graph ref -> 'a graph ref * int
 
 val connect : 'a graph ref -> 'a graph ref -> unit
 
-val is_adj : 'a graph ref -> ('a graph ref) sll ref -> bool
+val is_in : 'a graph ref -> ('a graph ref) sll ref -> bool
 
 val index_g : ?acc:int -> ('a graph ref) sll ref -> 'a graph ref -> int
 
