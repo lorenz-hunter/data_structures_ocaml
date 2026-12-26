@@ -207,7 +207,7 @@ let test_traverse_to_1 () =
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) in begin
         connect other_g g;
-        g := traverse_to g 1;
+        g := traverse_to g ('b', 1);
         if g |> getpair |> fst = 'b' then "correct" else "incorerect"; end
     with exn -> Printexc.to_string exn 
   end
@@ -217,15 +217,15 @@ let test_traverse_to_2 () =
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) in begin
         connect other_g g;
-        g := traverse_to g 1;
+        g := traverse_to g ('b', 1);
         if g |> getpair |> fst = 'b' then "correct" else "incorrect"; end
-    with exn -> Printexc.to_string exn 
+    with exn -> Printexc.to_string exn
   end
 
 let test_traverse_to_3 () =
   Alcotest.(check string) "adjacencies have degree > 1, branching present" "correct" begin
     try
-      let g = new_node ('a', 0) and g1 = new_node ('b', 1)
+      let g = new_graph ('a', 0) and g1 = new_node ('b', 1)
       and g2 = new_node ('c', 2) and g3 = new_node ('d', 3)
       and g4 = new_node ('e', 4) and g5 = new_node ('f', 5)
       and g6 = new_node ('g', 6) and g7 = new_node ('h', 7)
@@ -245,21 +245,20 @@ let test_traverse_to_3 () =
         connect g4 g9;
         connect g4 g10;
         (*traverse*)
-        g := traverse_to g 10;
-        if g |> getpair |> fst = 'k' then "correct" else "incorrect"
-      end
-    with exn -> Printexc.to_string exn; 
-  end
+        g := traverse_to g ('k', 10);
+        Format.printf "g |> getpair |> fst=%c\n" (g |> getpair |> fst);
+        if g |> getpair |> fst = 'k' then "correct" else "incorrect" end
+    with exn -> Printexc.to_string exn; end
 
 let test_traverse_to_4 () =
   Alcotest.(check string) "adjacencies have degree > 1, cycles present" "correct" begin
     try
-      let g = new_node ('a', 0) and g1 = new_node ('b', 1)
+      let g = new_graph ('a', 0) and g1 = new_node ('b', 1)
       and g2 = new_node ('c', 2) and g3 = new_node ('d', 3)
       and g4 = new_node ('e', 4) and g5 = new_node ('f', 5)
       and g6 = new_node ('g', 6) and g7 = new_node ('h', 7)
       and g8 = new_node ('i', 8) and g9 = new_node ('j', 9)
-      and g10 = new_node ('k', 10) in begin 
+      and g10 = new_node ('k', 10) in begin
         (*h=0*)
         connect g g1;
         (*the cycle*)
@@ -273,9 +272,9 @@ let test_traverse_to_4 () =
         connect g8 g9;
         connect g9 g10;
         connect g10 g1;
-        if traverse_to g 5 |> ref |> getpair |> fst = 'f' then "correct" else "incorrect"
+        if traverse_to g ('f', 5) |> ref |> getpair |> fst = 'f' then "correct" else "incorrect"
       end
-    with exn -> Printexc.to_string exn; 
+    with exn -> Printexc.to_string exn;
   end
 
 let () =
@@ -309,7 +308,7 @@ let () =
     "Traversal", [
       test_case "adjacencies have degree = 1" `Quick test_traverse_to_1;
       test_case "adjacencies have degree > 1, no branching" `Quick test_traverse_to_2;
-      (*test_case "adjacencies have degree > 1, branching present" `Quick test_traverse_to_3;*) (*inf loop here*)
-      (*test_case "adjacencies have degree > 1, cycles present" `Quick test_traverse_to_4;*) (*inf loop here*)
+      test_case "adjacencies have degree > 1, branching present" `Quick test_traverse_to_3;
+      (*test_case "adjacencies have degree > 1, cycles present" `Quick test_traverse_to_4;*)
     ]
   ]

@@ -106,21 +106,41 @@ let rec size = fun ?(memos=ref Null) g ->
       if is_in g memos then 0 (*if g is in memos...*)
       else iter graph_sll + 1
 
-let rec traverse_to ?(memos=ref Null) g i =
-  let rec iter = fun gl ret ->
-    match gl |> (!) with
-    | Head (next, cur_g)
-    | Node (next, cur_g) ->
-      traverse_to ~memos:(append (V g) memos) cur_g i |> iter next
-    | Head_2 (_, _)
-    | Node_2 (_, _) -> failwith "traverse_to: does not take 2d slls"
-    | Null -> if ret = Null_g then failwith "traverse_to: node not in graph" else ret
-  in match !g with
-    | Null_g -> failwith "traverse_to: target node should not be null"
-    | Head_g (graph_sll, pair, _)
-    | Node_g (graph_sll, pair, _) ->
-      if pair |> snd = i then !g
-      else iter graph_sll Null_g
+(*Filter a graph sll.*)
+let rec filter = fun ?(acc=null_node ()) ?(memos=null_node ()) (row: 'a graph ref sll ref) -> (*This could be shortened to Your_list.filter..*)
+  match row |> (!) with
+  | Head (_, cur)
+  | Node (_, cur) ->
+    if not (exists (V cur) memos) then
+      filter ~acc:(append (V cur) acc) ~memos (remove row 0)
+    else
+      filter ~acc ~memos (remove row 0)
+  | Null -> acc
+  | Head_2 (_, _) | Node_2 (_, _) -> failwith "filter: does not accept 2d lists."
+
+(*BFS Search for node.
+Goes from `g` to `i`, where `i` and `g` both represent nodes. Returns a node*)
+let rec traverse_to ?(memos=ref Null) ?(row=ref Null) g p =
+  let blah = (if memos = ref Null then g |> getsll else row) in
+  match blah |> (!) with
+  | Head (next, cur) ->
+    (*GO RIGHT - Append to row so that we have a next case.*)
+    let next_g = Node_g (next, getpair g, getsel g) |> ref in 
+    let stop = traverse_to ~memos:(extend memos (cur |> getsll)) ~row:(extend row (cur |> getsll)) next_g p in
+    if stop = Null_g then 
+      (*GO DOWN - Delete all members of row which are in memos to access next case.*)
+      traverse_to ~memos ~row:(filter ~memos row) g p 
+    else stop (*return the result of searching row.*)
+  | Node (next, cur) ->
+    (*GO RIGHT - append to memos so that Head case works.*)
+    let next_g = Node_g (next, getpair g, getsel g) |> ref in 
+    traverse_to ~memos:(extend memos (cur |> getsll)) ~row:(extend row (cur |> getsll)) next_g p;
+  | Null ->
+    (*GO LEFT - Postorder code begins to dominate.*)
+    if is_in (new_node p) row then
+      new_node p |> index_g row |> search row |> any_v |> (!)
+    else Null_g
+  | Head_2 (_, _) | Node_2 (_, _) -> failwith "traverse_to: does not accept 2d lists"
 
 (*
 (*Check if a node exists in the graph. Returns bool.*)
