@@ -119,32 +119,35 @@ let rec filter = fun ?(acc=null_node ()) ?(memos=null_node ()) (row: 'a graph re
   | Head_2 (_, _) | Node_2 (_, _) -> failwith "filter: does not accept 2d lists."
 
 (*BFS Search for node.
-Goes from `g` to `i`, where `i` and `g` both represent nodes. Returns a node*)
+Goes from `g` to `p`, where `p` and `g` both represent nodes. Returns a node*)
 let rec traverse_to ?(memos=ref Null) ?(row=ref Null) g p =
   let cur_row = g |> getsll in
   match cur_row |> (!) with
   | Head (next, cur) -> begin
     (*GO RIGHT - Append to row so that we have a next case.*)
     if cur |> getpair = p then !cur
-    else
-      let next_g = Node_g (next, getpair g, getsel g) |> ref in 
-      let down = traverse_to ~memos:(append (V cur) memos) ~row:(extend row (cur |> getsll)) next_g p in
-      match down with
-      | Head_g (new_row, pair, new_memos) ->
+    else begin
+      let next_g = Node_g (next, getpair g, getsel g) |> ref in
+      let down = traverse_to ~memos:(append (V cur) memos) ~row:(extend row (cur |> getsll)) next_g p |> ref in
+      match down |> (!) with
+      | Head_g (_, _, new_memos) ->
         (*GO DOWN - Delete all members of row which are in memos to access next case.*)
-        traverse_to ~memos:new_memos ~row:(null_node ()) (ref down) p 
-      | Node_g (_, _, _) -> down (*return the result of searching g |> getsll*)
-      | Null_g -> failwith "traverse_to: got Null_g in match." end
+        traverse_to ~memos:new_memos ~row:(null_node ()) down p
+      | Node_g (_, _, _) -> !down (*return the result of searching g |> getsll*)
+      | Null_g -> failwith "traverse_to: got Null_g in match." end end
   | Node (next, cur) ->
     (*GO RIGHT - append to memos to avoid cycles.*)
     if cur |> getpair = p then !cur
     else begin
-      let next_g = Node_g (next, getpair g, getsel g) |> ref in 
+      let next_g = Node_g (next, getpair g, getsel g) |> ref in
       traverse_to ~memos:(append (V cur) memos) ~row:(extend row (cur |> getsll)) next_g p;
     end
-  | Null ->
+  | Null -> begin
     (*GO LEFT - Postorder code begins to dominate.*)
-    Head_g (filter ~memos row, getpair g, memos)
+    (*
+    if row = ref Null then failwith "traverse_to: row is null when it shouldn't be";
+    Head_g (filter ~memos:memos row, getpair g, memos)*)
+    Null_g end
   | Head_2 (_, _) | Node_2 (_, _) -> failwith "traverse_to: does not accept 2d lists"
 
 (*

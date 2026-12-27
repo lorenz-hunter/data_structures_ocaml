@@ -246,7 +246,6 @@ let test_traverse_to_3 () =
         connect g4 g10;
         (*traverse*)
         g := traverse_to g ('k', 10);
-        Format.printf "g |> getpair |> fst=%c\n" (g |> getpair |> fst);
         if g |> getpair |> fst = 'k' then "correct" else "incorrect" end
     with exn -> Printexc.to_string exn; end
 
