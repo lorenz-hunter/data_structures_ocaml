@@ -3,10 +3,10 @@ open Your_list
 
 type 'a graph =
   | Null_g
-  | Head_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref * int) 
-  | Node_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref * int)
+  | Head_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref) sll ref 
+  | Node_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref) sll ref
   
-val none_selected : unit -> 'a graph ref * int
+val none_selected : unit -> ('a graph ref) sll ref
 
 val new_graph : 'a * int -> 'a graph ref
 
@@ -16,7 +16,7 @@ val getsll : 'a graph ref -> ('a graph ref) sll ref
 
 val getpair : 'a graph ref -> 'a * int
 
-val getsel : 'a graph ref -> 'a graph ref * int 
+val getsel : 'a graph ref -> ('a graph ref) sll ref
 
 val connect : 'a graph ref -> 'a graph ref -> unit
 

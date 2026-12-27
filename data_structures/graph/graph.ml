@@ -3,10 +3,10 @@ open Stack
 
 type 'a graph =
   | Null_g
-  | Head_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref * int)
-  | Node_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref * int) 
+  | Head_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref) sll ref
+  | Node_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref) sll ref
 
-let none_selected = fun () -> (Null_g |> ref, -1)
+let none_selected = fun () -> ref Null 
 
 let new_graph (p: 'a * int) = Head_g (ref Null, p, none_selected ()) |> ref
 
@@ -27,8 +27,8 @@ let getpair g =
 let getsel g =
   match !g with
   | Null_g -> failwith "getsel: null node"
-  | Head_g (_, _, stack)
-  | Node_g (_, _, stack) -> stack
+  | Head_g (_, _, l)
+  | Node_g (_, _, l) -> l 
 
 let connect (origin: 'a graph ref) (target: 'a graph ref) =
   match !origin, !target with
@@ -121,25 +121,30 @@ let rec filter = fun ?(acc=null_node ()) ?(memos=null_node ()) (row: 'a graph re
 (*BFS Search for node.
 Goes from `g` to `i`, where `i` and `g` both represent nodes. Returns a node*)
 let rec traverse_to ?(memos=ref Null) ?(row=ref Null) g p =
-  let blah = (if memos = ref Null then g |> getsll else row) in
-  match blah |> (!) with
-  | Head (next, cur) ->
+  let cur_row = g |> getsll in
+  match cur_row |> (!) with
+  | Head (next, cur) -> begin
     (*GO RIGHT - Append to row so that we have a next case.*)
-    let next_g = Node_g (next, getpair g, getsel g) |> ref in 
-    let stop = traverse_to ~memos:(extend memos (cur |> getsll)) ~row:(extend row (cur |> getsll)) next_g p in
-    if stop = Null_g then 
-      (*GO DOWN - Delete all members of row which are in memos to access next case.*)
-      traverse_to ~memos ~row:(filter ~memos row) g p 
-    else stop (*return the result of searching row.*)
+    if cur |> getpair = p then !cur
+    else
+      let next_g = Node_g (next, getpair g, getsel g) |> ref in 
+      let down = traverse_to ~memos:(append (V cur) memos) ~row:(extend row (cur |> getsll)) next_g p in
+      match down with
+      | Head_g (new_row, pair, new_memos) ->
+        (*GO DOWN - Delete all members of row which are in memos to access next case.*)
+        traverse_to ~memos:new_memos ~row:(null_node ()) (ref down) p 
+      | Node_g (_, _, _) -> down (*return the result of searching g |> getsll*)
+      | Null_g -> failwith "traverse_to: got Null_g in match." end
   | Node (next, cur) ->
-    (*GO RIGHT - append to memos so that Head case works.*)
-    let next_g = Node_g (next, getpair g, getsel g) |> ref in 
-    traverse_to ~memos:(extend memos (cur |> getsll)) ~row:(extend row (cur |> getsll)) next_g p;
+    (*GO RIGHT - append to memos to avoid cycles.*)
+    if cur |> getpair = p then !cur
+    else begin
+      let next_g = Node_g (next, getpair g, getsel g) |> ref in 
+      traverse_to ~memos:(append (V cur) memos) ~row:(extend row (cur |> getsll)) next_g p;
+    end
   | Null ->
     (*GO LEFT - Postorder code begins to dominate.*)
-    if is_in (new_node p) row then
-      new_node p |> index_g row |> search row |> any_v |> (!)
-    else Null_g
+    Head_g (filter ~memos row, getpair g, memos)
   | Head_2 (_, _) | Node_2 (_, _) -> failwith "traverse_to: does not accept 2d lists"
 
 (*
