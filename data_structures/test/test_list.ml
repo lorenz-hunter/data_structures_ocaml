@@ -297,6 +297,14 @@ let test_extend_5 () =
   end
 
 let test_extend_6 () =
+  Alcotest.(check string) "Two empty lists can extend" "correct" begin
+    try
+      let l1 = construct_v [] and l2 = construct_v [] in
+        if extend l1 l2 |> size = 0 then "correct" else "incorrect"
+    with exn -> Printexc.to_string exn 
+  end
+
+let test_extend_7 () =
   Alcotest.(check string) "Lists of lists can extend and have correct element arrangement" "correct" begin
     try
       let first = null_node () and second = null_node () and third = null_node () and fourth = null_node ()
@@ -307,7 +315,7 @@ let test_extend_6 () =
         Stdlib.List.iter (fun x -> fourth := (append (V x) fourth) |> (!)) [0;1;2;3];
         Stdlib.List.iter (fun x -> agg0 := (append (L x) agg0) |> (!)) [first;second];
         Stdlib.List.iter (fun x -> agg1 := (append (L x) agg1) |> (!)) [third;fourth];
-        let final: 'a list ref = extend agg0 agg1 in
+        let final: 'a sll ref = extend agg0 agg1 in
           if is_identical (search final 1 |> any_l) second && is_identical (search final 2 |> any_l) third then "correct" else "incorrect"
     with exn -> Printexc.to_string exn 
   end
@@ -371,8 +379,8 @@ let test_partition_1 () =
     try
       let list = new_stub (V 0) in (
         Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1;2;3;4;5];
-        let first: int stdlist = {elems=search (partition list 3) 0 |> any_l} |> to_list
-        and second: int stdlist = {elems=search (partition list 3) 1 |> any_l} |> to_list in begin
+        let first: int list = {elems=search (partition list 3) 0 |> any_l} |> to_stdlist
+        and second: int list = {elems=search (partition list 3) 1 |> any_l} |> to_stdlist in begin
           if [[0;1;2];[3;4;5]] = [first;second] then "correct" else "incorrect" end
       )
     with exn -> "failure: " ^ (Printexc.to_string exn)
@@ -383,8 +391,8 @@ let test_partition_2 () =
     try
       let list = null_node () in (
         Stdlib.List.iter (fun x -> list := (append (V x) list) |> (!)) [1];
-        let first: int stdlist = {elems=search (partition list 0) 0 |> any_l} |> to_list
-        and second: int stdlist = {elems=search (partition list 0) 1 |> any_l} |> to_list in
+        let first: int list = {elems=search (partition list 0) 0 |> any_l} |> to_stdlist
+        and second: int list = {elems=search (partition list 0) 1 |> any_l} |> to_stdlist in
           if [[];[1]] = [first;second] then "correct" else "incorrect"
       )
     with exn -> "failure: " ^ (Printexc.to_string exn)
@@ -394,7 +402,7 @@ let test_partition_3 () =
   Alcotest.(check string) "List of 0 cannot partition" "correct" begin
     try
       let list = null_node () in (
-        let _ = {elems=search (partition list 0) 0 |> any_l} |> to_list in
+        let _ = {elems=search (partition list 0) 0 |> any_l} |> to_stdlist in
           "failure"
       )
     with exn -> if Printexc.to_string exn = "Failure(\"partition: invalid argument\")" then "correct" else "incorrect" 
@@ -498,7 +506,8 @@ let () =
       test_case "Lists of 1" `Quick test_extend_3;
       test_case "First list is empty" `Quick test_extend_4;
       test_case "Second list is empty" `Quick test_extend_5;
-      test_case "List of 2 lists" `Quick test_extend_6;
+      test_case "Both lists are empty" `Quick test_extend_6;
+      test_case "List of 2 lists" `Quick test_extend_7;
     ];
     "reverse", [
       test_case "Reverse list of 10" `Quick test_reverse_1;

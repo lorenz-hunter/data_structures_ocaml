@@ -14,13 +14,13 @@ let new_node (p: 'a * int) = Node_g (ref Null, p, none_selected ()) |> ref
 
 let getsll g =
   match !g with
-  | Null_g -> failwith "getnode: null node"
+  | Null_g -> failwith "getsll: null node"
   | Head_g (l, _, _)
   | Node_g (l, _, _) -> l
   
 let getpair g =
   match !g with
-  | Null_g -> failwith "gettup: null node"
+  | Null_g -> failwith "getpair: null node"
   | Head_g (_, pair, _)
   | Node_g (_, pair, _) -> pair
 
@@ -106,48 +106,57 @@ let rec size = fun ?(memos=ref Null) g ->
       if is_in g memos then 0 (*if g is in memos...*)
       else iter graph_sll + 1
 
-(*Filter a graph sll.*)
+(*Filter a graph sll. Remove anything in `row` which is inside `memos`.*)
 let rec filter = fun ?(acc=null_node ()) ?(memos=null_node ()) (row: 'a graph ref sll ref) -> (*This could be shortened to Your_list.filter..*)
   match row |> (!) with
-  | Head (_, cur)
-  | Node (_, cur) ->
-    if not (exists (V cur) memos) then
-      filter ~acc:(append (V cur) acc) ~memos (remove row 0)
+  | Head (next, cur)
+  | Node (next, cur) ->
+    (*It's this which produces inf loop*)
+    if not (is_in cur memos) then
+      filter ~acc:(insert acc (V cur) 0) ~memos next 
     else
-      filter ~acc ~memos (remove row 0)
+      filter ~acc ~memos next
   | Null -> acc
   | Head_2 (_, _) | Node_2 (_, _) -> failwith "filter: does not accept 2d lists."
 
 (*BFS Search for node.
-Goes from `g` to `p`, where `p` and `g` both represent nodes. Returns a node*)
+Goes from `g` to `p`, where `p` and `g` both represent nodes.
+Return Null_g if node not found in graph*)
 let rec traverse_to ?(memos=ref Null) ?(row=ref Null) g p =
-  let cur_row = g |> getsll in
+  let cur_row = g |> getsll
+  and the_memos = (if memos=ref Null then append (V g) memos else memos) in (*include base case in memos*)
   match cur_row |> (!) with
   | Head (next, cur) -> begin
+    Format.printf "size cur_row=%d\t" (Your_list.size cur_row);
+    Format.printf "cur |> getsll |> Your_list.size=%d\t" (cur |> getsll |> Your_list.size);
+    Format.printf "memos |> Your_list.size=%d\n" (Your_list.size the_memos);
+    (*It's this line which still produces infinite loops. `memos` is cyclic.*)
+    Format.printf "filter ~memos (cur |> getsll) |> Your_list.size=%d\n" (filter ~memos:(insert the_memos (V cur) 0) (cur |> getsll) |> Your_list.size);
+    (*if Your_list.size cur_row > 2 then failwith "here";*) (*size cur row never > 2.*)
     (*GO RIGHT - Append to row so that we have a next case.*)
     if cur |> getpair = p then !cur
     else begin
-      let next_g = Node_g (next, getpair g, getsel g) |> ref in
-      let down = traverse_to ~memos:(append (V cur) memos) ~row:(extend row (cur |> getsll)) next_g p |> ref in
-      match down |> (!) with
-      | Head_g (_, _, new_memos) ->
+      let below = filter ~memos:(append (V cur) the_memos) (cur |> getsll) in
+      let down = p |> traverse_to ~memos:(append (V cur) the_memos) ~row:(extend row below) (Node_g (next, getpair g, getsel g) |> ref) in
+      match down with
+      | Head_g (new_row, pair, new_memos) -> begin
+        Format.printf "size new_row=%d\n" (Your_list.size new_row);
         (*GO DOWN - Delete all members of row which are in memos to access next case.*)
-        traverse_to ~memos:new_memos ~row:(null_node ()) down p
-      | Node_g (_, _, _) -> !down (*return the result of searching g |> getsll*)
-      | Null_g -> failwith "traverse_to: got Null_g in match." end end
+        traverse_to ~memos:new_memos ~row:(null_node ()) (ref down) p end
+      | Node_g (_, _, _) -> down
+      | _ -> failwith "traverse_to: returned Null_g"
+    end
+  end
   | Node (next, cur) ->
     (*GO RIGHT - append to memos to avoid cycles.*)
     if cur |> getpair = p then !cur
     else begin
-      let next_g = Node_g (next, getpair g, getsel g) |> ref in
-      traverse_to ~memos:(append (V cur) memos) ~row:(extend row (cur |> getsll)) next_g p;
+      let below = filter ~memos:(append (V cur) the_memos) (cur |> getsll) in
+      p |> traverse_to ~memos:(append (V cur) the_memos) ~row:(extend row below) (Node_g (next, getpair g, getsel g) |> ref)
     end
-  | Null -> begin
-    (*GO LEFT - Postorder code begins to dominate.*)
-    (*
-    if row = ref Null then failwith "traverse_to: row is null when it shouldn't be";
-    Head_g (filter ~memos:memos row, getpair g, memos)*)
-    Null_g end
+  | Null ->
+    if row = null_node () then Null_g (*if node not found in graph, return Null_g.*)
+    else Head_g (row, getpair g, the_memos) (*GO LEFT - Postorder code begins to dominate.*)
   | Head_2 (_, _) | Node_2 (_, _) -> failwith "traverse_to: does not accept 2d lists"
 
 (*
