@@ -123,24 +123,17 @@ let rec filter = fun ?(acc=null_node ()) ?(memos=null_node ()) (row: 'a graph re
 Goes from `g` to `p`, where `p` and `g` both represent nodes.
 Return Null_g if node not found in graph*)
 let rec traverse_to ?(memos=ref Null) ?(row=ref Null) g p =
-  let cur_row = g |> getsll
-  and the_memos = (if memos=ref Null then append (V g) memos else memos) in (*include base case in memos*)
+  (*include base case in memos*)
+  let cur_row = g |> getsll and the_memos = (if memos=ref Null then append (V g) memos else memos) in
   match cur_row |> (!) with
   | Head (next, cur) -> begin
-    Format.printf "size cur_row=%d\t" (Your_list.size cur_row);
-    Format.printf "cur |> getsll |> Your_list.size=%d\t" (cur |> getsll |> Your_list.size);
-    Format.printf "memos |> Your_list.size=%d\n" (Your_list.size the_memos);
-    (*It's this line which still produces infinite loops. `memos` is cyclic.*)
-    Format.printf "filter ~memos (cur |> getsll) |> Your_list.size=%d\n" (filter ~memos:(insert the_memos (V cur) 0) (cur |> getsll) |> Your_list.size);
-    (*if Your_list.size cur_row > 2 then failwith "here";*) (*size cur row never > 2.*)
     (*GO RIGHT - Append to row so that we have a next case.*)
     if cur |> getpair = p then !cur
     else begin
-      let below = filter ~memos:(append (V cur) the_memos) (cur |> getsll) in
-      let down = p |> traverse_to ~memos:(append (V cur) the_memos) ~row:(extend row below) (Node_g (next, getpair g, getsel g) |> ref) in
+      let below = filter ~memos:(insert the_memos (V cur) 0) (cur |> getsll) in
+      let down = p |> traverse_to ~memos:(insert the_memos (V cur) 0) ~row:(extend row below) (Node_g (next, getpair g, getsel g) |> ref) in
       match down with
       | Head_g (new_row, pair, new_memos) -> begin
-        Format.printf "size new_row=%d\n" (Your_list.size new_row);
         (*GO DOWN - Delete all members of row which are in memos to access next case.*)
         traverse_to ~memos:new_memos ~row:(null_node ()) (ref down) p end
       | Node_g (_, _, _) -> down
@@ -151,8 +144,8 @@ let rec traverse_to ?(memos=ref Null) ?(row=ref Null) g p =
     (*GO RIGHT - append to memos to avoid cycles.*)
     if cur |> getpair = p then !cur
     else begin
-      let below = filter ~memos:(append (V cur) the_memos) (cur |> getsll) in
-      p |> traverse_to ~memos:(append (V cur) the_memos) ~row:(extend row below) (Node_g (next, getpair g, getsel g) |> ref)
+      let below = filter ~memos:(insert the_memos (V cur) 0) (cur |> getsll) in
+      p |> traverse_to ~memos:(insert the_memos (V cur) 0) ~row:(extend row below) (Node_g (next, getpair g, getsel g) |> ref)
     end
   | Null ->
     if row = null_node () then Null_g (*if node not found in graph, return Null_g.*)

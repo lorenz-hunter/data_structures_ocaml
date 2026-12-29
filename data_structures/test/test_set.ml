@@ -16,7 +16,7 @@ let construct_l slist =
 let test_member_1 () =
   Alcotest.(check bool) "member" true begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [1;2;3;4];
         let set: 'a set = {elems=list} in
           member (V 3) set
@@ -25,7 +25,7 @@ let test_member_1 () =
 let test_member_2 () =
   Alcotest.(check bool) "member" true begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [1;2;3;4];
         let set: 'a set = {elems=list} in
           member (V 1) set
@@ -34,7 +34,7 @@ let test_member_2 () =
 let test_not_member_1 () =
   Alcotest.(check bool) "not member" false begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [1;2;3;4];
         let set: 'a set = {elems=list} in
           not_member (V 4) set
@@ -43,7 +43,7 @@ let test_not_member_1 () =
 let test_not_member_2 () =
   Alcotest.(check bool) "not member" true begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [1;2;3;4;5];
         let set: 'a set = {elems=list} in
           not_member (V 100) set
@@ -52,7 +52,7 @@ let test_not_member_2 () =
 let test_cardinality_1 () =
   Alcotest.(check int) "cardinality" 10 begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [1;2;3;4;5;6;7;8;9;10];
         let set: 'a set = {elems=list} in
           cardinality set
@@ -61,7 +61,7 @@ let test_cardinality_1 () =
 let test_cardinality_2 () =
   Alcotest.(check int) "cardinality" 0 begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         let set: 'a set = {elems=list} in
           cardinality set
     with _ -> -1 end
@@ -69,7 +69,7 @@ let test_cardinality_2 () =
 let test_is_ordered_1 () =
   Alcotest.(check bool) "is_ordered" true begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [1;2;3;4;5;6;7;8;9;10];
         let set: 'a set = {elems=list} in
           is_ordered set
@@ -78,7 +78,7 @@ let test_is_ordered_1 () =
 let test_is_ordered_2 () =
   Alcotest.(check bool) "is_ordered" true begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [1];
         let set: 'a set = {elems=list} in
           is_ordered set
@@ -87,7 +87,7 @@ let test_is_ordered_2 () =
 let test_is_ordered_3 () =
   Alcotest.(check bool) "is_ordered" true begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [10;9;8;7;6;5;4;3;2;1];
         let set: 'a set = {elems=list} in
           not (is_ordered set)
@@ -96,7 +96,7 @@ let test_is_ordered_3 () =
 let test_is_ordered_4 () =
   Alcotest.(check bool) "is_ordered" true begin
     try
-      let list: 'a list ref = null_node () in
+      let list: 'a sll ref = null_node () in
         Stdlib.List.iter (fun x -> list := append (V x) list |> (!)) [-1;0;1];
         let set: 'a set = {elems=list} in
           is_ordered set
@@ -110,7 +110,7 @@ let test_union_1 () =
         Stdlib.List.iter (fun x -> list2 := append (V x) list2 |> (!)) [3;4;5];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [1;2;3;4;5];
         let s1 = {elems=list1} and s2 = {elems=list2} and i_set = {elems=intended} in 
-          if to_list (union s1 s2) = to_list i_set then "correct" else "incorrect"
+          if to_stdlist (union s1 s2) = to_stdlist i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_union_2 () =
@@ -121,7 +121,7 @@ let test_union_2 () =
         Stdlib.List.iter (fun x -> list2 := append (V x) list2 |> (!)) [];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [];
         let s1 = {elems=list1} and s2 = {elems=list2} and i_set = {elems=intended} in 
-          if to_list (union s1 s2) = to_list i_set then "correct" else "incorrect"
+          if to_stdlist (union s1 s2) = to_stdlist i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_union_3 () =
@@ -132,7 +132,7 @@ let test_union_3 () =
         Stdlib.List.iter (fun x -> list2 := append (V x) list2 |> (!)) [2];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [1;2];
         let s1 = {elems=list1} and s2 = {elems=list2} and i_set = {elems=intended} in 
-          if to_list (union s1 s2) = to_list i_set then "correct" else "incorrect"
+          if to_stdlist (union s1 s2) = to_stdlist i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_union_4 () =
@@ -152,7 +152,7 @@ let test_intersection_1 () =
         Stdlib.List.iter (fun x -> l2 := append (V x) l2 |> (!)) [3;4;5;6];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [3;4];
         let s1 = {elems=l1} and s2 = {elems=l2} and i_set = {elems=intended} in 
-          if to_list (intersection s1 s2) = to_list i_set then "correct" else "incorrect"
+          if to_stdlist (intersection s1 s2) = to_stdlist i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_intersection_2 () =
@@ -163,7 +163,7 @@ let test_intersection_2 () =
         Stdlib.List.iter (fun x -> l2 := append (V x) l2 |> (!)) [];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [];
         let s1 = {elems=l1} and s2 = {elems=l2} and i_set = {elems=intended} in 
-          if to_list (intersection s1 s2) = to_list i_set then "correct" else "incorrect"
+          if to_stdlist (intersection s1 s2) = to_stdlist i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_intersection_3 () =
@@ -174,7 +174,7 @@ let test_intersection_3 () =
         Stdlib.List.iter (fun x -> l2 := append (V x) l2 |> (!)) [2];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [3];
         let s1 = {elems=l1} and s2 = {elems=l2} and i_set = {elems=intended} in 
-          if to_list (intersection s1 s2) = to_list i_set then "incorrect" else "correct"
+          if to_stdlist (intersection s1 s2) = to_stdlist i_set then "incorrect" else "correct"
     with exn -> Stdlib.raise exn end
 
 let test_intersection_4 () =
@@ -194,7 +194,7 @@ let test_difference_1 () =
         Stdlib.List.iter (fun x -> l2 := append (V x) l2 |> (!)) [3;4;5;6];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [1;2];
         let s1 = {elems=l1} and s2 = {elems=l2} and i_set = {elems=intended} in 
-          if to_list (difference s1 s2) = to_list i_set then "correct" else "incorrect"
+          if to_stdlist (difference s1 s2) = to_stdlist i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_difference_2 () =
@@ -214,7 +214,7 @@ let test_sym_diff_1 () =
         Stdlib.List.iter (fun x -> l2 := append (V x) l2 |> (!)) [3;4;5;6];
         Stdlib.List.iter (fun x -> intended := append (V x) intended |> (!)) [1;2;5;6];
         let s1 = {elems=l1} and s2 = {elems=l2} and i_set = {elems=intended} in 
-          if to_list (sym_diff s1 s2) = to_list i_set then "correct" else "incorrect"
+          if to_stdlist (sym_diff s1 s2) = to_stdlist i_set then "correct" else "incorrect"
     with exn -> Stdlib.raise exn end
 
 let test_sym_diff_2 () =

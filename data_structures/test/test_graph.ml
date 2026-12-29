@@ -308,6 +308,6 @@ let () =
       test_case "adjacencies have degree = 1" `Quick test_traverse_to_1;
       test_case "adjacencies have degree > 1, no branching" `Quick test_traverse_to_2;
       test_case "adjacencies have degree > 1, branching present" `Quick test_traverse_to_3;
-      (*test_case "adjacencies have degree > 1, cycles present" `Quick test_traverse_to_4;*)
+      test_case "adjacencies have degree > 1, cycles present" `Quick test_traverse_to_4;
     ]
   ]
