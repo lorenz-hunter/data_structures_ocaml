@@ -45,16 +45,36 @@ let test_connect_1 () =
   end
 
 let test_connect_2 () =
-  Alcotest.(check bool) "Graph" true begin
+  Alcotest.(check string) "Connect to Null" "correct" begin
+    try
+      let g = new_graph ('a', 0) and other_g = ref Null_g in begin
+        connect g other_g;
+        "failure" end
+    with exn -> if Printexc.to_string exn = "Failure(\"connect: attempt to connect to null\")" then "correct" else "incorrect"
+  end
+
+let test_connect_3 () =
+  Alcotest.(check string) "Head not in Graph" "correct" begin
+    try
+      let g = new_node ('a', 0) and other_g = new_node ('b', 1) in begin
+        connect g other_g;
+        "failure" end
+    with exn ->
+      if Printexc.to_string exn = "Failure(\"connect: head not in graph\")" then "correct" else
+        "incorrect - " ^ Printexc.to_string exn;
+  end
+
+let test_connect_4 () =
+  Alcotest.(check string) "Graph" "correct" begin
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) and third_g = new_node ('c', 2) in begin
         connect g other_g;
         connect other_g third_g;
-        if is_in other_g (g |> getsll) && is_in third_g (other_g |> getsll) then true else false end
-    with _ -> false
+        if is_in other_g (g |> getsll) && is_in third_g (other_g |> getsll) then "correct" else "incorrect" end
+    with exn -> Printexc.to_string exn 
   end
 
-let test_connect_3 () =
+let test_connect_5 () =
   Alcotest.(check string) "Connect" "correct" begin
     try
       let g = new_graph ('a', 0) and other_g = new_node ('b', 1) and third_g = new_node ('c', 2) in begin
@@ -286,13 +306,15 @@ let () =
     ];
     "Connect", [
       test_case "Connect to head" `Quick test_connect_1;
-      (*test_case "Connect to null" `Quick test_connect_2;*)
-      test_case "Non-empty graph" `Quick test_connect_2;
-      test_case "reverse order" `Quick test_connect_3;
-      (*test_case "edge present in graph" `Quick test_connect_4;*)
+      test_case "Connect to null" `Quick test_connect_2;
+      test_case "head not in graph" `Quick test_connect_3;
+      test_case "Non-empty graph" `Quick test_connect_4;
+      test_case "reverse order" `Quick test_connect_5;
+      (*test_case "not more than 1 head per graph" `Quick test_connect_6*)
     ];
     "Disconnect", [
       test_case "Disconnect from head" `Quick test_disconnect_1;
+      (*test_case "Disconnect from node" `Quick test_disconnect_2;*)
       test_case "empty graph" `Quick test_disconnect_2;
       test_case "reverse order" `Quick test_disconnect_3;
       test_case "argument not an adjacency" `Quick test_disconnect_4;
@@ -302,7 +324,6 @@ let () =
       test_case "adjacencies have degree > 1, no branching" `Quick test_size_2;
       test_case "adjacencies have degree > 1, branching present" `Quick test_size_3;
       test_case "adjacencies have degree > 1, cycles present" `Quick test_size_4;
-      (*test_case "head not in graph" `Quick test_size_5;*) (*Graph has to have a head in it for size to work.*)
     ];
     "Traversal", [
       test_case "adjacencies have degree = 1" `Quick test_traverse_to_1;

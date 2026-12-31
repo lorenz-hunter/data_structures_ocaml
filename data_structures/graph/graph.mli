@@ -1,4 +1,4 @@
-(*Graph is undirected and connected.*)
+(*Graph is undirected and connected. Every node must have unique state.*)
 open Your_list
 
 type 'a graph =
@@ -17,6 +17,10 @@ val getsll : 'a graph ref -> ('a graph ref) sll ref
 val getpair : 'a graph ref -> 'a * int
 
 val getsel : 'a graph ref -> ('a graph ref) sll ref
+
+val is_head : 'a graph ref -> bool
+
+val is_node : 'a graph ref -> bool
 
 val connect : 'a graph ref -> 'a graph ref -> unit
 
