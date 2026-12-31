@@ -22,6 +22,7 @@ val is_head : 'a graph ref -> bool
 
 val is_node : 'a graph ref -> bool
 
+(*Rule: There can only be one `Head_g` per graph.*)
 val connect : 'a graph ref -> 'a graph ref -> unit
 
 (*This shouldn't be here. It should be a feature of `Your_list.exists`.*)

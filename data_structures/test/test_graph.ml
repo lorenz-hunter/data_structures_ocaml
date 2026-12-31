@@ -142,7 +142,7 @@ let test_disconnect_4 () =
 let test_size_1 () =
   Alcotest.(check string) "Graph" "correct" begin
     try
-      let g = new_node ('e', 4) and adjacencies = construct_v [
+      let g = new_graph ('e', 4) and adjacencies = construct_v [
         new_node ('a', 0);
         new_node ('b', 1);
         new_node ('c', 2);
@@ -155,7 +155,7 @@ let test_size_1 () =
 let test_size_2 () =
   Alcotest.(check int) "Graph" 5 begin
     try
-      let g = new_node ('a', 0) and g1 = new_node ('b', 1)
+      let g = new_graph ('a', 0) and g1 = new_node ('b', 1)
       and g2 = new_node ('c', 2) and g3 = new_node ('d', 3)
       and g4 = new_node ('e', 4) in begin 
         connect g g1;
@@ -170,7 +170,7 @@ let test_size_2 () =
 let test_size_3 () =
   Alcotest.(check string) "adjacencies have degree > 1, branching present" "correct" begin
     try
-      let g = new_node ('a', 0) and g1 = new_node ('b', 1)
+      let g = new_graph ('a', 0) and g1 = new_node ('b', 1)
       and g2 = new_node ('c', 2) and g3 = new_node ('d', 3)
       and g4 = new_node ('e', 4) and g5 = new_node ('f', 5)
       and g6 = new_node ('g', 6) and g7 = new_node ('h', 7)

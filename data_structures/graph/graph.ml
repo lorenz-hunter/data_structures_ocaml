@@ -1,8 +1,10 @@
 open Your_list
 open Stack
 
+(*First tuple is adjacencies or `graph_list` or `list` or `l`.*)
 (*Last tuple is `selected` or `sel` or `s`. It is the shortest path from
-the given node to the `Head_g`. It is used for various other things throughout.*)
+the given node to the `Head_g`. It is used for various other things throughout.
+It includes the `self` node as the last index and the `Head_g` node as the first index.*)
 type 'a graph =
   | Null_g
   | Head_g of ('a graph ref) sll ref * ('a * int) * ('a graph ref) sll ref
@@ -56,32 +58,36 @@ let connect (origin: 'a graph ref) (target: 'a graph ref) =
     origin := Node_g (insert ol (V target) 0, op, null_node () |> append (V target) |> append (V origin)) end
   | Node_g (ol, op, os), Node_g (tl, tp, ts) -> begin
     (*Only connect if there exists a head node in the graph*)
-    let rec head_in_graph = fun cur_node_list -> begin
-      match cur_node_list |> (!) with
+    (*Make sure that exactly one `Head_g` is in graph after changes.*)
+    let rec head_in_graph = fun sel -> begin
+      match sel |> (!) with
       | Head (next, cur)
       | Node (next, cur) -> begin
         match cur |> (!) with
-        | Head_g (_, _, sel)
-        | Node_g (_, _, sel) ->
-          if not (sel = ref Null) then begin
-            Format.printf "check if sel has head in it\n";
-            if Your_list.search sel 0 |> any_v |> is_head then true (*i.e. this node has a shortest path to a head node*)
-            else head_in_graph next end
-          else head_in_graph next 
+        | Head_g (_, _, _) -> (true, cur)
+        | Node_g (_, _, _) -> head_in_graph next
         | Null_g -> failwith "connect: there is Null_g in the graph" end
-      | Null -> false
+      | Null -> (false, ref Null_g)
       | _ -> failwith "connect: adjacency list is 2d" end
-    in begin match head_in_graph ol, head_in_graph tl with
-    | true, false -> begin
+    in begin match head_in_graph os, head_in_graph ts with
+    | (true, _), (false, _) -> begin
       target := Node_g (insert tl (V origin) 0, tp, os |> append (V target)); (*The first node of `sel` is always the `Head` with `Head_g`.*)
       origin := Node_g (insert ol (V target) 0, op, os) end
-    | false, true -> begin
+    | (false, _), (true, _) -> begin
       target := Node_g (insert tl (V origin) 0, tp, ts);
       origin := Node_g (insert ol (V target) 0, op, ts |> append (V origin)) end
-    | false, false ->
+    | (false, _), (false, _) ->
       failwith "connect: head not in graph"
-    | true, true ->
-      failwith "connect: two heads in graph" end
+    | (true, cur_o), (true, cur_t) -> (*i.e. creating a cycle or linking two trees together. Remove excess heads.*)
+      if (cur_o |> getpair) = (cur_t |> getpair) then begin
+        (*creating a cycle.*)
+        target := Node_g (tl, tp, os |> append (V target));
+        origin := Node_g (insert ol (V target) 0, op, os) end
+      else begin
+        (*linking two trees. Get rid of one head. (we choose target)*)
+        target := Node_g (insert tl (V origin) 0, tp, os |> append (V target));
+        origin := Node_g (insert ol (V target) 0, op, os) end
+      end
     end
   | Null_g, _ | _, Null_g -> failwith "connect: attempt to connect to null"
   | _, _ -> failwith "connect: incompatible types"
@@ -130,6 +136,7 @@ let disconnect (origin: 'a graph ref) (target: 'a graph ref) =
         failwith "disconnect: edge not in graph"     
   | _, _ -> failwith "disconnect: incompatible types"
 
+(*DFS Search.*)
 let rec size = fun ?(memos=ref Null) g ->
   let rec iter = fun gl ->
     match gl |> (!) with
@@ -142,8 +149,7 @@ let rec size = fun ?(memos=ref Null) g ->
     | Null -> 0
   in match !g with
     | Null_g -> 0
-    | Head_g (graph_sll, _, _) ->
-      iter graph_sll
+    | Head_g (graph_sll, _, _)
     | Node_g (graph_sll, _, _) ->
       if is_in g memos then 0 (*if g is in memos...*)
       else iter graph_sll + 1
